@@ -9,6 +9,12 @@ The Numou Core AGENTS.md, capability catalog, Domain Capability Matrix and Capab
 4. Verify Maven parent/BOM versions and published artifacts. Do not invent coordinates or assume a root reactor.
 5. Make coherent, testable increments with explicit acceptance criteria.
 
+## Architecture
+- Follow the [Hexagonal Architecture](docs/architecture/HEXAGONAL-ARCHITECTURE.md) dependency rule.
+- Domain depends on nothing outside Domain; application depends only on Domain and application-owned ports/contracts.
+- Callers depend on inbound ports under `application.port.in`; application services implement them and depend on outbound ports under `application.port.out`.
+- Infrastructure belongs in adapters and must never be imported by Domain or application. Keep compatibility aliases temporary and use canonical port packages for all new code.
+
 ## Boundaries
 - Deal owns deal formation and negotiation progression, not opportunity publication or contract execution.
 - Reference canonical people, organizations and external records by stable identifiers.
