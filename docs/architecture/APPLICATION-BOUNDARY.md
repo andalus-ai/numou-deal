@@ -2,7 +2,7 @@
 
 ## Trust boundary
 
-An adapter creates `CommandContext` only after authenticating the caller. Tenant and actor identifiers must come from trusted authentication/session context, not command-body fields. Correlation, causation and idempotency metadata are transport metadata validated by the adapter. The context is immutable and requires a tenant, actor, timestamp and idempotency key.
+An adapter creates `CommandContext` only after authenticating the caller. Tenant and authenticated actor identifiers must come from trusted authentication/session context, not command-body fields. The canonical party represented by that actor is a separate trusted context value; never assume actor/principal ID equals Party ID. Correlation, causation and idempotency metadata are transport metadata validated by the adapter. The context is immutable and requires a tenant, authenticated actor, represented Party, timestamp and idempotency key.
 
 ## Ports
 
@@ -10,7 +10,7 @@ An adapter creates `CommandContext` only after authenticating the caller. Tenant
 - `DealRepository`: every lookup requires the tenant identifier; adapters must enforce tenant scope in the query and storage constraints.
 - `UnitOfWork`: one local transaction boundary for aggregate writes, idempotency receipt and outbox append.
 - `IdempotencyStore`: uniqueness is tenant + actor + idempotency key; a key reused with a different command fingerprint is rejected.
-- `OutboxPort`: append a versioned event envelope carrying event, tenant, actor, correlation, causation, aggregate and revision metadata.
+- `OutboxPort`: append a versioned event envelope carrying event, tenant, authenticated actor, represented Party, correlation, causation, aggregate and revision metadata.
 
 ## Command flow
 
