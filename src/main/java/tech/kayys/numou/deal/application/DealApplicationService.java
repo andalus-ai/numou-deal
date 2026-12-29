@@ -28,7 +28,7 @@ public final class DealApplicationService {
 
     public Deal create(CommandContext context, DealType type, String title, String description) {
         authorization.requireAllowed(context, DealAction.CREATE, null, null);
-        String fingerprint = "CREATE|" + type + "|" + normalize(title) + "|" + normalize(description);
+        String fingerprint = fingerprint("CREATE", String.valueOf(type), normalize(title), normalize(description));
         return unitOfWork.execute(() -> {
             Optional<Deal> replay = replay(context, fingerprint);
             if (replay.isPresent()) return replay.get();
@@ -44,7 +44,7 @@ public final class DealApplicationService {
     public Deal invite(CommandContext context, DealId dealId, UUID partyId,
                        Set<ParticipantRole> roles, long expectedRevision) {
         authorization.requireAllowed(context, DealAction.INVITE_PARTICIPANT, dealId, partyId);
-        String fingerprint = "INVITE|" + dealId.value() + "|" + partyId + "|" + roles.stream().sorted().toList() + "|" + expectedRevision;
+        String fingerprint = fingerprint("INVITE", dealId.value().toString(), partyId.toString(), roles.stream().sorted().map(Enum::name).toList().toString(), Long.toString(expectedRevision));
         return mutate(context, dealId, fingerprint, "deal.participant-invited", deal -> {
             deal.invite(partyId, roles, context.occurredAt(), expectedRevision);
             return deal;
@@ -53,7 +53,7 @@ public final class DealApplicationService {
 
     public Deal respond(CommandContext context, DealId dealId, boolean accepted, long expectedRevision) {
         authorization.requireAllowed(context, DealAction.RESPOND_TO_INVITATION, dealId, context.actorId());
-        String fingerprint = "RESPOND|" + dealId.value() + "|" + accepted + "|" + expectedRevision;
+        String fingerprint = fingerprint("RESPOND", dealId.value().toString(), Boolean.toString(accepted), Long.toString(expectedRevision));
         return mutate(context, dealId, fingerprint, "deal.participant-response-recorded", deal -> {
             deal.respondToInvitation(context.actorId(), accepted, context.occurredAt(), expectedRevision);
             return deal;
@@ -63,7 +63,7 @@ public final class DealApplicationService {
     public Deal transition(CommandContext context, DealId dealId, DealStatus next,
                            String reason, long expectedRevision) {
         authorization.requireAllowed(context, DealAction.TRANSITION, dealId, null);
-        String fingerprint = "TRANSITION|" + dealId.value() + "|" + next + "|" + normalize(reason) + "|" + expectedRevision;
+        String fingerprint = fingerprint("TRANSITION", dealId.value().toString(), String.valueOf(next), normalize(reason), Long.toString(expectedRevision));
         return mutate(context, dealId, fingerprint, "deal.lifecycle-transitioned", deal -> {
             deal.transitionTo(next, context.actorId(), context.occurredAt(), reason, expectedRevision);
             return deal;
@@ -102,6 +102,15 @@ public final class DealApplicationService {
         outbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, context.tenantId(),
                 context.actorId(), context.correlationId(), context.causationId(), deal.id(),
                 deal.revision(), context.occurredAt()));
+    }
+
+    private static String fingerprint(String... fields) {
+        StringBuilder value = new StringBuilder();
+        for (String field : fields) {
+            String normalized = field == null ? "" : field;
+            value.append(normalized.length()).append(':').append(normalized);
+        }
+        return value.toString();
     }
 
     private static String normalize(String value) { return value == null ? "" : value.strip(); }
