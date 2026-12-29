@@ -138,7 +138,7 @@ public final class NegotiationApplicationService {
 
     public NegotiationRound resolveIssue(CommandContext context, DealId dealId,
             NegotiationRoundId roundId, UUID issueId, String resolution, long expectedRevision) {
-        authorization.requireAllowed(context, DealAction.RESOLVE_NEGOTIATION_ISSUE, dealId, issueId);
+        authorization.requireAllowed(context, DealAction.RESOLVE_NEGOTIATION_ISSUE, dealId, null);
         String fp = fingerprint("RESOLVE_ISSUE", dealId, roundId, issueId, resolution, expectedRevision);
         return mutateRound(context, dealId, roundId, fp, "deal.negotiation-issue-resolved", round ->
                 round.resolveIssue(requireDeal(context, dealId), issueId, context.actorPartyId(),
