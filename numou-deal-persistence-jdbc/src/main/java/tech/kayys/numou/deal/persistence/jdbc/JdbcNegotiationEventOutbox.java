@@ -24,7 +24,7 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 statement.setString(3, event.eventType()); statement.setInt(4, event.schemaVersion());
                 statement.setObject(5, event.actorId()); statement.setObject(6, event.actorPartyId());
                 statement.setString(7, event.correlationId()); statement.setString(8, event.causationId());
-                statement.setObject(9, event.dealId()); statement.setString(10, event.resourceType());
+                statement.setObject(9, event.dealId().value()); statement.setString(10, event.resourceType());
                 statement.setObject(11, event.resourceId()); statement.setLong(12, event.resourceRevision());
                 statement.setTimestamp(13, Timestamp.from(event.occurredAt()));
                 statement.setString(14, "{\"eventId\":\"" + event.eventId()
