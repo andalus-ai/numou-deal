@@ -1,39 +1,46 @@
 # Hexagonal Architecture
 
+## Maven module boundaries
+
+The repository is a Maven reactor with explicit capability layers:
+
+- `numou-deal-domain`: framework-neutral aggregates, entities, value objects and domain invariants.
+- `numou-deal-application`: inbound use-case ports, outbound ports, command context and application services. Depends on Domain only.
+- `numou-deal-persistence-jdbc`: outbound JDBC adapters and database migrations. Depends inward on Application; never referenced by Domain or Application.
+- A future REST/runtime adapter is introduced only when its transport and composition requirements are concrete. It must depend on Application and must not bypass inbound ports.
+
 ## Dependency rule
 
 Dependencies point inward only:
 
-- Domain owns business invariants and has no dependency on application, adapters, Quarkus, CDI, persistence, HTTP, brokers or vendor SDKs.
-- Application owns use cases, inbound ports, outbound port contracts and orchestration. It may depend on Domain and application-owned contracts only.
-- Inbound adapters (REST, messaging, CLI, scheduled jobs) translate transport input into trusted command context and invoke inbound ports. They do not call domain aggregates as an alternate write path.
-- Outbound adapters implement application outbound ports for persistence, authorization, transactions, event outbox, document access and external integrations.
-- Composition/bootstrap wires implementations. Domain and application never discover adapters or instantiate infrastructure.
+- Domain has no dependency on Application, adapters, Quarkus, CDI, persistence, HTTP, brokers or vendor SDKs.
+- Application depends on Domain and application-owned contracts only.
+- Inbound adapters translate transport input into trusted command context and invoke inbound ports. They do not call aggregates as an alternate write path.
+- Outbound adapters implement Application outbound ports.
+- Composition/bootstrap wires implementations. Domain and Application never discover adapters or instantiate infrastructure.
 
 ## Package layout
 
 ```
-tech.kayys.numou.deal
-├── domain/                         # aggregates, entities, value objects, policies
-├── application/
-│   ├── port/in/                    # driving use-case interfaces
-│   ├── port/out/                   # driven infrastructure contracts
-│   ├── service/                    # use-case implementations
-│   └── ...                         # trusted command context and shared application types
-└── adapter/
-    ├── in/                         # future REST, messaging, scheduled adapters
-    └── out/                        # future persistence, security, outbox, document adapters
+numou-deal-domain/
+  src/main/java/tech/kayys/numou/deal/domain/
+numou-deal-application/
+  src/main/java/tech/kayys/numou/deal/application/
+    port/in/       # driving use-case interfaces
+    port/out/      # driven infrastructure contracts
+    service/       # use-case implementations
+numou-deal-persistence-jdbc/
+  src/main/java/tech/kayys/numou/deal/adapter/out/jdbc/
+  src/main/resources/db/migration/
 ```
-
-The current framework-neutral application services implement inbound ports and depend on outbound port interfaces. No runtime adapter is assumed to exist until implemented and tested.
 
 ## Inbound ports
 
 - `DealCommands` and `DealQueries` define Deal operations.
 - `NegotiationCommands` and `NegotiationQueries` define proposal and negotiation-round operations.
-- `DueDiligenceUseCases` defines due-diligence commands.
+- `DueDiligenceUseCases` defines due-diligence commands and queries.
 
-Callers depend on these interfaces, not concrete application service classes. Transport DTOs must not leak into the domain.
+Callers depend on these interfaces, not concrete application service classes. Transport DTOs must not leak into Domain.
 
 ## Outbound ports
 
@@ -47,13 +54,8 @@ Adapters must enforce tenant scope in every query and write, uniqueness constrai
 
 ## Compatibility
 
-Earlier application-root interfaces are deprecated aliases extending the canonical `application.port.out` contracts. They exist temporarily so existing adapter/test implementations can migrate without a flag day. New code must depend on `application.port.in` and `application.port.out` types only. Remove aliases after downstream usage is audited.
+Earlier application-root interfaces are deprecated aliases extending canonical `application.port.out` contracts. They exist temporarily for source compatibility. New code must depend on `application.port.in` and `application.port.out` types only. Remove aliases after downstream usage is audited.
 
-## Architecture verification
+## Verification
 
-- Domain must not import `application` or `adapter`.
-- Application must not import `adapter`.
-- Inbound adapters depend on inbound ports.
-- Outbound adapters implement outbound ports.
-- Composition is the only layer allowed to know both adapter implementations and application services.
-- Add architecture tests when adapter modules/build conventions are introduced; do not pretend package naming alone proves runtime isolation.
+The Maven reactor is the build boundary. Domain and Application tests run independently of infrastructure. Architecture tests must enforce Domain independence and prohibit Application-to-adapter dependencies. Adapter integration tests must exercise the actual database boundary; in-memory tests do not prove JDBC behavior.
