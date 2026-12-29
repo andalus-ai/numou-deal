@@ -2,9 +2,11 @@
 
 ## M0 — Ownership and source audit
 - [x] Define Deal ownership and non-ownership.
-- [ ] Inventory CRM, Marketplace, Procurement, Contract and Partnership deal-like models.
-- [ ] Verify canonical Identity, Document, Governance, Workflow, Event and History contracts.
+- [x] Inspect CRM Opportunity, Marketplace checkout, Partnership CollaborationArrangement and Supply Chain Purchasing ownership; record the boundary map in [Source Ownership Audit](architecture/SOURCE-OWNERSHIP-AUDIT.md).
+- [ ] Verify canonical Identity/Party, Document, Governance, Workflow, Event and History contracts.
 - [ ] Confirm Maven publication and CI conventions before sibling dependencies.
+- [ ] Resolve and verify the upstream Partnership application compile/authorization defect.
+- [ ] Complete remaining procurement-like model inventory and record build/CI evidence.
 
 ## M1 — Deal domain foundation
 - [x] Typed DealId, DealType and DealStatus.
