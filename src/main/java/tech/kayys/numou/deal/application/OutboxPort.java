@@ -1,7 +1,6 @@
 package tech.kayys.numou.deal.application;
 
+/** @deprecated use the canonical outbound EventOutbox port. */
+@Deprecated(forRemoval = false)
 @FunctionalInterface
-public interface OutboxPort {
-    /** Append to the same local transaction as aggregate and idempotency persistence. */
-    void append(DealEventEnvelope event);
-}
+public interface OutboxPort extends tech.kayys.numou.deal.application.port.out.EventOutbox {}
