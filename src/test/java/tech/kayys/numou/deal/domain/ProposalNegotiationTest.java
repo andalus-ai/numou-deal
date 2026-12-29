@@ -103,7 +103,8 @@ class ProposalNegotiationTest {
         round = round.close(deal, NOW.plusSeconds(9), 4);
         assertEquals(NegotiationRoundStatus.CLOSED, round.status());
         assertEquals(NegotiationIssueStatus.RESOLVED, round.issues().getFirst().status());
-        assertThrows(IllegalStateException.class, () -> round.cancel(deal, NOW.plusSeconds(10), 5));
+        NegotiationRound closedRound = round;
+        assertThrows(IllegalStateException.class, () -> closedRound.cancel(deal, NOW.plusSeconds(10), 5));
     }
 
     @Test void proposalTermsValidateTypedCanonicalValues() {
