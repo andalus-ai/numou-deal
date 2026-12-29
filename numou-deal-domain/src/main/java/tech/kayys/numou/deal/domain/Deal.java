@@ -22,6 +22,47 @@ public final class Deal {
                              String title, String description, Instant createdAt) {
         return new Deal(id,tenantId,initiatorPartyId,type,title,description,createdAt);
     }
+    /** Rehydrates a persisted aggregate while validating its structural invariants. */
+    public static Deal reconstitute(DealId id, UUID tenantId, UUID initiatorPartyId, DealType type,
+                                    String title, String description, Instant createdAt,
+                                    DealStatus status, long revision,
+                                    Map<UUID, DealParticipant> participants,
+                                    List<DealTransition> transitions) {
+        Objects.requireNonNull(status, "status");
+        Objects.requireNonNull(participants, "participants");
+        Objects.requireNonNull(transitions, "transitions");
+        if (revision < 0) throw new IllegalArgumentException("revision cannot be negative");
+        DealParticipant initiator = participants.get(Objects.requireNonNull(initiatorPartyId));
+        if (initiator == null || initiator.status() != ParticipantStatus.ACCEPTED
+                || !initiator.roles().contains(ParticipantRole.INITIATOR)) {
+            throw new IllegalArgumentException("Persisted initiator must remain an accepted initiator participant");
+        }
+        for (var entry : participants.entrySet()) {
+            if (!entry.getKey().equals(entry.getValue().partyId())) {
+                throw new IllegalArgumentException("Participant map key does not match party id");
+            }
+        }
+        long previousRevision = 0;
+        for (DealTransition transition : transitions) {
+            if (transition.revision() <= previousRevision || transition.revision() > revision) {
+                throw new IllegalArgumentException("Persisted transition revisions must be strictly increasing and bounded by aggregate revision");
+            }
+            previousRevision = transition.revision();
+        }
+        if (transitions.isEmpty() && status != DealStatus.DRAFT) {
+            throw new IllegalArgumentException("Non-draft deal must have transition history");
+        }
+        if (!transitions.isEmpty() && transitions.get(transitions.size() - 1).to() != status) {
+            throw new IllegalArgumentException("Last persisted transition must match current status");
+        }
+        Deal deal = new Deal(id, tenantId, initiatorPartyId, type, title, description, createdAt);
+        deal.participants.clear();
+        deal.participants.putAll(participants);
+        deal.status = status;
+        deal.revision = revision;
+        deal.transitions.addAll(transitions);
+        return deal;
+    }
     public void invite(UUID partyId, Set<ParticipantRole> roles, Instant at, long expectedRevision) {
         assertRevision(expectedRevision); requireMutable(); Objects.requireNonNull(partyId);
         if(partyId.equals(initiatorPartyId)) throw new IllegalArgumentException("Initiator is already a participant");
