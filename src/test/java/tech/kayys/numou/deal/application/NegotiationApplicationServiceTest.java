@@ -73,7 +73,7 @@ class NegotiationApplicationServiceTest {
         assertEquals(investorParty, events.getLast().actorPartyId());
         assertTrue(authorized.contains(DealAction.PROPOSE));
         assertTrue(authorized.contains(DealAction.RESPOND_TO_PROPOSAL));
-        assertThrows(IllegalArgumentException.class, () -> service.getProposal(
+        assertThrows(DealNotFoundException.class, () -> service.getProposal(
                 context(principal, initiatorParty, "read-other-tenant", 8),
                 new DealId(UUID.randomUUID()), proposalId));
     }
