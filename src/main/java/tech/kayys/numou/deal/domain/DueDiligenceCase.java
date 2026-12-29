@@ -39,6 +39,8 @@ public final class DueDiligenceCase {
             throw new IllegalArgumentException("evidence belongs to a different tenant or deal");
         if (!actorPartyId.equals(ref.submittedByPartyId()))
             throw new IllegalArgumentException("evidence submitter must match the trusted actor Party");
+        if (ref.submittedAt().isBefore(openedAt))
+            throw new IllegalArgumentException("evidence cannot predate due-diligence case opening");
         if (evidence.putIfAbsent(ref.id(), ref) != null) throw new IllegalStateException("evidence already exists");
         status=DueDiligenceStatus.IN_PROGRESS; revision++;
     }
@@ -58,6 +60,8 @@ public final class DueDiligenceCase {
     public void raiseFinding(Deal deal, DueDiligenceFinding finding, long expectedRevision) {
         assertRevision(expectedRevision); requireActive(deal);
         requireParticipant(deal, finding.raisedByPartyId());
+        if (finding.raisedAt().isBefore(openedAt))
+            throw new IllegalArgumentException("finding cannot predate due-diligence case opening");
         if (!tenantId.equals(deal.tenantId()) || !dealId.equals(deal.id()))
             throw new IllegalArgumentException("deal does not match due-diligence case");
         if (findings.putIfAbsent(finding.id(), finding) != null) throw new IllegalStateException("finding already exists");
