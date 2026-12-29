@@ -17,7 +17,7 @@ class DealApplicationServiceTest {
             idempotency, events::add);
 
     private CommandContext context(UUID tenant, UUID actor, String key) {
-        return new CommandContext(tenant, actor, "corr-1", null, key, NOW);
+        return new CommandContext(tenant, actor, actor, "corr-1", null, key, NOW);
     }
 
     @Test void createIsTenantScopedAndIdempotent() {
@@ -30,6 +30,7 @@ class DealApplicationServiceTest {
         assertEquals(1, events.size());
         assertEquals(tenant, events.getFirst().tenantId());
         assertEquals(actor, events.getFirst().actorId());
+        assertEquals(actor, events.getFirst().actorPartyId());
         assertThrows(IdempotencyConflictException.class,
                 () -> service.create(first, DealType.PARTNERSHIP, "Different title", "Pilot"));
         assertTrue(repository.findById(UUID.randomUUID(), created.id()).isEmpty());
