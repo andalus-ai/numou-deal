@@ -30,8 +30,19 @@
 - [ ] Production persistence, authorization and transactional outbox adapters (tracked in M6).
 
 ## M4 — Due diligence and evidence
-- [ ] Case/checklist lifecycle, evidence references and access classification.
-- [ ] Findings, risk records and remediation tracking.
+- [x] Tenant/deal-scoped due-diligence case lifecycle and checklist definitions/status.
+- [x] Metadata-only evidence references with classification (binary/document storage remains canonical Document ownership).
+- [x] Findings, severity, remediation assignment/progress/resolution and authority-referenced risk acceptance.
+- [x] Completion guard requiring mandatory checklist completion and all findings resolved or formally risk-accepted.
+- [x] Inbound use-case port, outbound persistence/access/transaction/deduplication/outbox ports and application service.
+- [ ] Production adapters, external Document access enforcement and integration with Governance authority decisions.
+
+## Architecture hardening
+- [x] Define canonical inbound/outbound port packages and dependency direction.
+- [x] Wire Deal, Negotiation and Due Diligence application services through outbound port interfaces.
+- [x] Document compatibility aliases and migration policy.
+- [ ] Move legacy application-root services into `application.service` and remove compatibility aliases after downstream migration.
+- [ ] Add architecture tests and adapter modules when build composition conventions are confirmed.
 
 ## M5 — Governance and formation
 - [ ] Approval requirements, consent, delegated authority and decision evidence.
