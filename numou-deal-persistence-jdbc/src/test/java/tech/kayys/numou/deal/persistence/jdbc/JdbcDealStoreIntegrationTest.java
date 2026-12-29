@@ -5,6 +5,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.postgresql.ds.PGSimpleDataSource;
+import org.flywaydb.core.Flyway;
 import tech.kayys.numou.deal.domain.*;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
@@ -23,18 +24,17 @@ class JdbcDealStoreIntegrationTest {
  @BeforeAll static void prepareSchema() throws Exception {
   try(Connection c=POSTGRES.createConnection(""); Statement s=c.createStatement()) {
    s.execute("CREATE ROLE deal_app LOGIN PASSWORD 'deal_app'");
-   executeResource(c,"/db/migration/V001__deal_outbox_and_idempotency.sql");
-   executeResource(c,"/db/migration/V002__deal_aggregate.sql");
+  }
+  Flyway.configure().dataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword())
+    .locations("classpath:db/migration").load().migrate();
+  try(Connection c=POSTGRES.createConnection(""); Statement s=c.createStatement()) {
+   s.execute("GRANT USAGE ON SCHEMA public TO deal_app");
    s.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deal_app");
    s.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO deal_app");
   }
   PGSimpleDataSource ds=new PGSimpleDataSource();
   ds.setURL(POSTGRES.getJdbcUrl()); ds.setUser("deal_app"); ds.setPassword("deal_app");
   appDataSource=ds; transactions=new JdbcTransactionBoundary(appDataSource); store=new JdbcDealStore();
- }
- private static void executeResource(Connection c,String name)throws Exception {
-  String sql=new String(Objects.requireNonNull(JdbcDealStoreIntegrationTest.class.getResourceAsStream(name)).readAllBytes(),StandardCharsets.UTF_8);
-  try(Statement s=c.createStatement()){for(String statement:sql.split(";"))if(!statement.isBlank())s.execute(statement);}
  }
  @Test void savesAndRehydratesAggregateIncludingParticipantsAndTransitions() {
   UUID tenant=UUID.randomUUID(), initiator=UUID.randomUUID(), invited=UUID.randomUUID();
