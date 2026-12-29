@@ -1,0 +1,108 @@
+package tech.kayys.numou.deal.application;
+
+import tech.kayys.numou.deal.domain.*;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Framework-neutral command/query boundary. Adapters must construct CommandContext
+ * from authenticated identity and trusted request metadata, never request-body actor/tenant fields.
+ */
+public final class DealApplicationService {
+    private final DealRepository repository;
+    private final AuthorizationPort authorization;
+    private final UnitOfWork unitOfWork;
+    private final IdempotencyStore idempotency;
+    private final OutboxPort outbox;
+
+    public DealApplicationService(DealRepository repository, AuthorizationPort authorization,
+                                  UnitOfWork unitOfWork, IdempotencyStore idempotency, OutboxPort outbox) {
+        this.repository = Objects.requireNonNull(repository);
+        this.authorization = Objects.requireNonNull(authorization);
+        this.unitOfWork = Objects.requireNonNull(unitOfWork);
+        this.idempotency = Objects.requireNonNull(idempotency);
+        this.outbox = Objects.requireNonNull(outbox);
+    }
+
+    public Deal create(CommandContext context, DealType type, String title, String description) {
+        authorization.requireAllowed(context, DealAction.CREATE, null, null);
+        String fingerprint = "CREATE|" + type + "|" + normalize(title) + "|" + normalize(description);
+        return unitOfWork.execute(() -> {
+            Optional<Deal> replay = replay(context, fingerprint);
+            if (replay.isPresent()) return replay.get();
+            Deal deal = Deal.draft(DealId.newId(), context.tenantId(), context.actorId(),
+                    type, title, description, context.occurredAt());
+            repository.save(deal);
+            emit(context, deal, "deal.created");
+            idempotency.record(context, new IdempotencyReceipt(fingerprint, deal.id()));
+            return deal;
+        });
+    }
+
+    public Deal invite(CommandContext context, DealId dealId, UUID partyId,
+                       Set<ParticipantRole> roles, long expectedRevision) {
+        authorization.requireAllowed(context, DealAction.INVITE_PARTICIPANT, dealId, partyId);
+        String fingerprint = "INVITE|" + dealId.value() + "|" + partyId + "|" + roles + "|" + expectedRevision;
+        return mutate(context, dealId, fingerprint, "deal.participant-invited", deal -> {
+            deal.invite(partyId, roles, context.occurredAt(), expectedRevision);
+            return deal;
+        });
+    }
+
+    public Deal respond(CommandContext context, DealId dealId, boolean accepted, long expectedRevision) {
+        authorization.requireAllowed(context, DealAction.RESPOND_TO_INVITATION, dealId, context.actorId());
+        String fingerprint = "RESPOND|" + dealId.value() + "|" + accepted + "|" + expectedRevision;
+        return mutate(context, dealId, fingerprint, "deal.participant-response-recorded", deal -> {
+            deal.respondToInvitation(context.actorId(), accepted, context.occurredAt(), expectedRevision);
+            return deal;
+        });
+    }
+
+    public Deal transition(CommandContext context, DealId dealId, DealStatus next,
+                           String reason, long expectedRevision) {
+        authorization.requireAllowed(context, DealAction.TRANSITION, dealId, null);
+        String fingerprint = "TRANSITION|" + dealId.value() + "|" + next + "|" + normalize(reason) + "|" + expectedRevision;
+        return mutate(context, dealId, fingerprint, "deal.lifecycle-transitioned", deal -> {
+            deal.transitionTo(next, context.actorId(), context.occurredAt(), reason, expectedRevision);
+            return deal;
+        });
+    }
+
+    public Deal get(CommandContext context, DealId dealId) {
+        authorization.requireAllowed(context, DealAction.READ, dealId, null);
+        return repository.findById(context.tenantId(), dealId).orElseThrow(() -> new DealNotFoundException(dealId));
+    }
+
+    private Deal mutate(CommandContext context, DealId dealId, String fingerprint,
+                        String eventType, java.util.function.UnaryOperator<Deal> command) {
+        return unitOfWork.execute(() -> {
+            Optional<Deal> replay = replay(context, fingerprint);
+            if (replay.isPresent()) return replay.get();
+            Deal deal = repository.findById(context.tenantId(), dealId)
+                    .orElseThrow(() -> new DealNotFoundException(dealId));
+            command.apply(deal);
+            repository.save(deal);
+            emit(context, deal, eventType);
+            idempotency.record(context, new IdempotencyReceipt(fingerprint, deal.id()));
+            return deal;
+        });
+    }
+
+    private Optional<Deal> replay(CommandContext context, String fingerprint) {
+        return idempotency.find(context).map(receipt -> {
+            if (!receipt.fingerprint().equals(fingerprint)) throw new IdempotencyConflictException(context.idempotencyKey());
+            return repository.findById(context.tenantId(), receipt.dealId())
+                    .orElseThrow(() -> new IllegalStateException("Idempotency receipt references a missing deal"));
+        });
+    }
+
+    private void emit(CommandContext context, Deal deal, String eventType) {
+        outbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, context.tenantId(),
+                context.actorId(), context.correlationId(), context.causationId(), deal.id(),
+                deal.revision(), context.occurredAt()));
+    }
+
+    private static String normalize(String value) { return value == null ? "" : value.strip(); }
+}
