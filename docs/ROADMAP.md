@@ -15,10 +15,10 @@
 - [ ] Proposal revisions and term negotiation model.
 
 ## M2 — Application boundary
-- [ ] Trusted command context and fail-closed authorization.
-- [ ] Tenant-scoped repository and unit-of-work ports.
-- [ ] Idempotency receipts and transactional outbox.
-- [ ] Create, invite, respond, transition and retrieve use cases.
+- [x] Trusted command context and fail-closed authorization port.
+- [x] Tenant-scoped repository and unit-of-work ports.
+- [x] Idempotency receipt and transactional outbox ports (adapter atomicity remains to be proven).
+- [x] Create, invite, respond, transition and retrieve use cases.
 
 ## M3 — Proposals and negotiation
 - [ ] Immutable proposal revisions, counteroffers and term negotiation.
