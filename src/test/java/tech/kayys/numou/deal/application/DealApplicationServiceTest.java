@@ -64,7 +64,7 @@ class DealApplicationServiceTest {
         UUID tenant = UUID.randomUUID(), actor = UUID.randomUUID();
         DealApplicationService denied = new DealApplicationService(repository,
                 (ctx, action, id, party) -> { throw new SecurityException("denied"); },
-                work -> work.run(), idempotency, events::add);
+                new UnitOfWork() { public <T> T execute(Work<T> work) { return work.run(); } }, idempotency, events::add);
         assertThrows(SecurityException.class, () -> denied.create(
                 context(tenant, actor, "denied-1"), DealType.OTHER, "Denied", ""));
         assertEquals(0, repository.size());
