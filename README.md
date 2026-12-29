@@ -23,7 +23,7 @@ Deal does not own canonical identity, social graph or messaging, opportunity pub
 
 ## Architecture
 
-Read AGENTS.md and the ownership, domain model, lifecycle and roadmap documents under docs/.
+Read AGENTS.md and the [source ownership audit](docs/architecture/SOURCE-OWNERSHIP-AUDIT.md), ownership, domain model, lifecycle and roadmap documents under docs/.
 
 ## Initial implementation status
 
