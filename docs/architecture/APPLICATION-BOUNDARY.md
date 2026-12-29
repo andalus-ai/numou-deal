@@ -38,3 +38,4 @@ The repository contains ports and orchestration services, not a database or secu
 - event schema compatibility, retention, redelivery, monitoring and dead-letter/manual recovery.
 
 The test fakes are intentionally in-memory and do not prove any of these production guarantees.
+\n\n## Hexagonal package placement\n\nThe canonical driving contracts are in `application.port.in`; persistence, access policy, transaction, deduplication and outbox contracts are in `application.port.out`. Deal and negotiation use-case implementations now consume these outbound interfaces. Due diligence follows the same boundary and exposes `DueDiligenceUseCases`. See [Hexagonal Architecture](HEXAGONAL-ARCHITECTURE.md) for dependency rules and compatibility migration policy.\n
