@@ -13,7 +13,7 @@ class DealApplicationServiceTest {
     private final MemoryIdempotency idempotency = new MemoryIdempotency();
     private final List<DealEventEnvelope> events = new ArrayList<>();
     private final DealApplicationService service = new DealApplicationService(
-            repository, (context, action, dealId, partyId) -> {}, work -> work.run(),
+            repository, (context, action, dealId, partyId) -> {}, new UnitOfWork() { public <T> T execute(Work<T> work) { return work.run(); } },
             idempotency, events::add);
 
     private CommandContext context(UUID tenant, UUID actor, String key) {
