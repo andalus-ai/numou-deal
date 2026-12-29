@@ -7,6 +7,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.flywaydb.core.Flyway;
 import tech.kayys.numou.deal.domain.*;
+import tech.kayys.numou.deal.application.DealEventEnvelope;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
