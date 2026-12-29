@@ -43,18 +43,22 @@ class DueDiligenceCaseTest {
 
     @Test void unresolvedFindingsBlockCompletionUntilRemediated() {
         Deal deal=diligenceDeal(); DueDiligenceCase c=open(deal);
-        c.satisfyChecklistItem(deal,initiator,"legal.registration",Set.of(),0);
+        EvidenceReference evidence=new EvidenceReference(UUID.randomUUID(),tenant,deal.id(),
+                "document://registry/ownership",EvidenceClassification.RESTRICTED,initiator,
+                NOW.plusSeconds(7),null);
+        c.addEvidence(deal,initiator,evidence,0);
+        c.satisfyChecklistItem(deal,initiator,"legal.registration",Set.of(evidence.id()),1);
         DueDiligenceFinding finding=DueDiligenceFinding.raise(UUID.randomUUID(),"ownership.disclosure",
-                "Ownership disclosure is incomplete",FindingSeverity.HIGH,initiator,NOW.plusSeconds(7));
-        c.raiseFinding(deal,finding,1);
-        assertThrows(IllegalStateException.class,()->c.complete(deal,initiator,2));
-        DueDiligenceFinding assigned=finding.assign(participant,"Provide verified ownership schedule",NOW.plusSeconds(8));
-        c.updateFinding(deal,initiator,assigned,2);
-        DueDiligenceFinding started=assigned.startRemediation(NOW.plusSeconds(9));
-        c.updateFinding(deal,participant,started,3);
-        DueDiligenceFinding resolved=started.resolve(participant,"Verified schedule attached",NOW.plusSeconds(10));
-        c.updateFinding(deal,participant,resolved,4);
-        c.complete(deal,initiator,5);
+                "Ownership disclosure is incomplete",FindingSeverity.HIGH,initiator,NOW.plusSeconds(8));
+        c.raiseFinding(deal,finding,2);
+        assertThrows(IllegalStateException.class,()->c.complete(deal,initiator,3));
+        DueDiligenceFinding assigned=finding.assign(participant,"Provide verified ownership schedule",NOW.plusSeconds(9));
+        c.updateFinding(deal,initiator,assigned,3);
+        DueDiligenceFinding started=assigned.startRemediation(NOW.plusSeconds(10));
+        c.updateFinding(deal,participant,started,4);
+        DueDiligenceFinding resolved=started.resolve(participant,"Verified schedule attached",NOW.plusSeconds(11));
+        c.updateFinding(deal,participant,resolved,5);
+        c.complete(deal,initiator,6);
         assertEquals(DueDiligenceStatus.COMPLETED,c.status());
     }
 
