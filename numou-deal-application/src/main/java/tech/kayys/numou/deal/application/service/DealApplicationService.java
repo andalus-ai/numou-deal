@@ -77,7 +77,8 @@ public class DealApplicationService implements tech.kayys.numou.deal.application
 
     public Deal get(CommandContext context, DealId dealId) {
         authorization.requireAllowed(context, DealAction.READ, dealId, null);
-        return repository.findById(context.tenantId(), dealId).orElseThrow(() -> new DealNotFoundException(dealId));
+        return unitOfWork.execute(() -> repository.findById(context.tenantId(), dealId)
+                .orElseThrow(() -> new DealNotFoundException(dealId)));
     }
 
     private Deal mutate(CommandContext context, DealId dealId, String fingerprint,

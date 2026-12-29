@@ -30,7 +30,7 @@ numou-deal-application/
     port/out/      # driven infrastructure contracts
     service/       # use-case implementations
 numou-deal-persistence-jdbc/
-  src/main/java/tech/kayys/numou/deal/adapter/out/jdbc/
+  src/main/java/tech/kayys/numou/deal/persistence/jdbc/
   src/main/resources/db/migration/
 ```
 
