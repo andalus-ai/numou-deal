@@ -7,7 +7,7 @@ public final class Deal {
     private final Instant createdAt;
     private final Map<UUID, DealParticipant> participants = new LinkedHashMap<>();
     private final List<DealTransition> transitions = new ArrayList<>();
-    private DealStatus status = DealStatus.DRAFT; private long revision;
+    private DealStatus status = DealStatus.DRAFT; private long revision; private long expectedStoredRevision;
 
     private Deal(DealId id, UUID tenantId, UUID initiatorPartyId, DealType type,
                  String title, String description, Instant createdAt) {
@@ -60,6 +60,7 @@ public final class Deal {
         deal.participants.putAll(participants);
         deal.status = status;
         deal.revision = revision;
+        deal.expectedStoredRevision = revision;
         deal.transitions.addAll(transitions);
         return deal;
     }
@@ -120,7 +121,7 @@ public final class Deal {
     private static String requireText(String s){if(s==null||s.isBlank())throw new IllegalArgumentException("title is required");return s.strip();}
     public DealId id(){return id;} public UUID tenantId(){return tenantId;} public UUID initiatorPartyId(){return initiatorPartyId;}
     public DealType type(){return type;} public String title(){return title;} public String description(){return description;}
-    public Instant createdAt(){return createdAt;} public DealStatus status(){return status;} public long revision(){return revision;}
+    public Instant createdAt(){return createdAt;} public DealStatus status(){return status;} public long revision(){return revision;} public long expectedStoredRevision(){return expectedStoredRevision;}
     public Map<UUID,DealParticipant> participants(){return Collections.unmodifiableMap(new LinkedHashMap<>(participants));}
     public List<DealTransition> transitions(){return List.copyOf(transitions);}
     public long acceptedParticipantCount(){return participants.values().stream().filter(p->p.status()==ParticipantStatus.ACCEPTED).count();}
