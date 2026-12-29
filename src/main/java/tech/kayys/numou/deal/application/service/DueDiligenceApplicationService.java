@@ -8,7 +8,7 @@ import java.util.*;
 import java.util.function.BiConsumer;
 
 /** Driving adapter implementation for the due-diligence inbound port. */
-public final class DueDiligenceApplicationService implements DueDiligenceUseCases {
+public final class DueDiligenceApplicationService implements DueDiligenceUseCases, tech.kayys.numou.deal.application.port.in.DueDiligenceQueries {
     private final DealStore deals;
     private final DueDiligenceStore cases;
     private final AccessPolicy access;
@@ -106,6 +106,12 @@ public final class DueDiligenceApplicationService implements DueDiligenceUseCase
         access.requireAllowed(context,DealAction.CANCEL_DUE_DILIGENCE,dealId,null);
         return mutate(context,dealId,caseId,fingerprint("CANCEL",caseId,reason,expectedRevision),
                 "deal.due-diligence-cancelled",(c,d)->c.cancel(d,context.actorPartyId(),reason,expectedRevision));
+    }
+
+    @Override public DueDiligenceCase get(CommandContext context, DealId dealId, DueDiligenceCaseId caseId) {
+        access.requireAllowed(context, DealAction.READ, dealId, null);
+        requireDeal(context, dealId);
+        return requireCase(context, caseId, dealId);
     }
 
     private DueDiligenceCase updateFinding(CommandContext context,DealId dealId,DueDiligenceCaseId caseId,
