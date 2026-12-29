@@ -1,0 +1,35 @@
+# Application Boundary
+
+## Trust boundary
+
+An adapter creates `CommandContext` only after authenticating the caller. Tenant and actor identifiers must come from trusted authentication/session context, not command-body fields. Correlation, causation and idempotency metadata are transport metadata validated by the adapter. The context is immutable and requires a tenant, actor, timestamp and idempotency key.
+
+## Ports
+
+- `AuthorizationPort`: fail-closed decision for an action and optional deal/party target.
+- `DealRepository`: every lookup requires the tenant identifier; adapters must enforce tenant scope in the query and storage constraints.
+- `UnitOfWork`: one local transaction boundary for aggregate writes, idempotency receipt and outbox append.
+- `IdempotencyStore`: uniqueness is tenant + actor + idempotency key; a key reused with a different command fingerprint is rejected.
+- `OutboxPort`: append a versioned event envelope carrying event, tenant, actor, correlation, causation, aggregate and revision metadata.
+
+## Command flow
+
+1. Authenticate the request and construct trusted `CommandContext`.
+2. Authorize the requested action. Authorization must fail closed.
+3. Enter the unit of work and check the idempotency receipt.
+4. For a new command, load by both tenant and deal ID, apply the domain operation, save the aggregate, append the outbox event and record the receipt.
+5. Commit all local writes atomically. A unique idempotency constraint resolves concurrent duplicate requests; a losing transaction reloads the committed receipt and returns its result.
+6. Publish outbox events asynchronously with at-least-once delivery and consumer-side deduplication. Do not claim distributed ACID semantics.
+
+Create follows the same receipt/outbox sequence but creates the aggregate inside the unit of work. Read authorizes and performs a tenant-scoped lookup without creating a command receipt.
+
+## Adapter obligations and limitations
+
+The repository contains ports and an orchestration service, not a database or security implementation. Production adapters must prove:
+- tenant predicate enforcement on every read, update and delete, including database-level constraints where applicable;
+- transactional atomicity of aggregate, idempotency receipt and outbox record;
+- unique idempotency-key enforcement and safe concurrent retry behavior;
+- authenticated actor provenance and authorization policy evaluation;
+- event schema compatibility, retention, redelivery, monitoring and dead-letter/manual recovery.
+
+The test fakes are intentionally in-memory and do not prove any of these production guarantees.
