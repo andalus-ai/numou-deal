@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  domain:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,5 +16,5 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Verify domain
+      - name: Verify complete Maven reactor
         run: mvn -B -ntp verify
