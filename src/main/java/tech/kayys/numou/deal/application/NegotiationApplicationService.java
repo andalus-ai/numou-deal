@@ -145,6 +145,23 @@ public final class NegotiationApplicationService {
                         resolution, context.occurredAt(), expectedRevision));
     }
 
+    public NegotiationRound withdrawIssue(CommandContext context, DealId dealId,
+            NegotiationRoundId roundId, UUID issueId, long expectedRevision) {
+        authorization.requireAllowed(context, DealAction.WITHDRAW_NEGOTIATION_ISSUE, dealId, null);
+        String fp = fingerprint("WITHDRAW_ISSUE", dealId, roundId, issueId, expectedRevision);
+        return mutateRound(context, dealId, roundId, fp, "deal.negotiation-issue-withdrawn", round ->
+                round.withdrawIssue(requireDeal(context, dealId), issueId, context.actorPartyId(),
+                        context.occurredAt(), expectedRevision));
+    }
+
+    public NegotiationRound cancelRound(CommandContext context, DealId dealId,
+            NegotiationRoundId roundId, long expectedRevision) {
+        authorization.requireAllowed(context, DealAction.CANCEL_NEGOTIATION_ROUND, dealId, null);
+        String fp = fingerprint("CANCEL_ROUND", dealId, roundId, expectedRevision);
+        return mutateRound(context, dealId, roundId, fp, "deal.negotiation-round-cancelled", round ->
+                round.cancel(requireDeal(context, dealId), context.occurredAt(), expectedRevision));
+    }
+
     public NegotiationRound closeRound(CommandContext context, DealId dealId,
             NegotiationRoundId roundId, long expectedRevision) {
         authorization.requireAllowed(context, DealAction.CLOSE_NEGOTIATION_ROUND, dealId, null);
