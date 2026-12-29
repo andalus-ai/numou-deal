@@ -1,9 +1,5 @@
 package tech.kayys.numou.deal.application;
 
-import java.util.Optional;
-
-public interface IdempotencyStore {
-    Optional<IdempotencyReceipt> find(CommandContext context);
-    /** Must enforce uniqueness for tenant + actor + idempotency key within the enclosing unit of work. */
-    void record(CommandContext context, IdempotencyReceipt receipt);
-}
+/** @deprecated use the canonical outbound CommandDeduplication port. */
+@Deprecated(forRemoval = false)
+public interface IdempotencyStore extends tech.kayys.numou.deal.application.port.out.CommandDeduplication {}
