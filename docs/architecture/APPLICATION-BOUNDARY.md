@@ -10,7 +10,10 @@ An adapter creates `CommandContext` only after authenticating the caller. Tenant
 - `DealRepository`: every lookup requires the tenant identifier; adapters must enforce tenant scope in the query and storage constraints.
 - `UnitOfWork`: one local transaction boundary for aggregate writes, idempotency receipt and outbox append.
 - `IdempotencyStore`: uniqueness is tenant + actor + idempotency key; a key reused with a different command fingerprint is rejected.
-- `OutboxPort`: append a versioned event envelope carrying event, tenant, authenticated actor, represented Party, correlation, causation, aggregate and revision metadata.
+- `OutboxPort`: append a versioned Deal event envelope carrying event, tenant, authenticated actor, represented Party, correlation, causation, Deal aggregate and Deal revision metadata.
+- `ProposalRepository` and `NegotiationRoundRepository`: tenant-scoped lookup and persistence for proposal and round aggregates. Implementations must bind tenant predicates to every query and write.
+- `NegotiationIdempotencyStore`: a negotiation-specific typed receipt (`PROPOSAL` or `ROUND`) so the Deal-only receipt cannot be misused for another aggregate. Uniqueness remains tenant + authenticated actor + idempotency key.
+- `NegotiationOutboxPort`: append a versioned negotiation envelope. Its `resourceRevision` is the proposal or round revision and is intentionally not the Deal aggregate revision.
 
 ## Command flow
 
@@ -23,9 +26,11 @@ An adapter creates `CommandContext` only after authenticating the caller. Tenant
 
 Create follows the same receipt/outbox sequence but creates the aggregate inside the unit of work. Read authorizes and performs a tenant-scoped lookup without creating a command receipt.
 
+Proposal and round commands follow the same local command sequence. Proposal commands authorize the action, load the Deal in the trusted tenant, and enforce the Party identity from `actorPartyId`; `actorId` remains the authenticated principal for authorization, idempotency ownership and audit. Negotiation events identify both Deal and the changed proposal/round resource, including the latter's own revision. Counteroffers remain append-only domain revisions. Round issue resolution and close operations use the round's optimistic revision.
+
 ## Adapter obligations and limitations
 
-The repository contains ports and an orchestration service, not a database or security implementation. Production adapters must prove:
+The repository contains ports and orchestration services, not a database or security implementation. Production adapters must prove:
 - tenant predicate enforcement on every read, update and delete, including database-level constraints where applicable;
 - transactional atomicity of aggregate, idempotency receipt and outbox record;
 - unique idempotency-key enforcement and safe concurrent retry behavior;
