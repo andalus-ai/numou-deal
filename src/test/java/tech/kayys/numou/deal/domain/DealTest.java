@@ -15,10 +15,10 @@ class DealTest {
         d.transitionTo(DealStatus.INITIATED,initiator,NOW.plusSeconds(2),"",1);
         d.transitionTo(DealStatus.INVITING,initiator,NOW.plusSeconds(3),"",2);
         d.transitionTo(DealStatus.DISCOVERY,initiator,NOW.plusSeconds(4),"",3);
-        assertThrows(IllegalStateException.class,()->d.transitionTo(DealStatus.NEGOTIATION,initiator,NOW.plusSeconds(5),"",3));
-        d.respondToInvitation(investor,true,NOW.plusSeconds(6),3);
-        d.transitionTo(DealStatus.NEGOTIATION,initiator,NOW.plusSeconds(7),"",4);
-        assertEquals(DealStatus.NEGOTIATION,d.status());assertEquals(5,d.revision());
+        assertThrows(IllegalStateException.class,()->d.transitionTo(DealStatus.NEGOTIATION,initiator,NOW.plusSeconds(5),"",4));
+        d.respondToInvitation(investor,true,NOW.plusSeconds(6),4);
+        d.transitionTo(DealStatus.NEGOTIATION,initiator,NOW.plusSeconds(7),"",5);
+        assertEquals(DealStatus.NEGOTIATION,d.status());assertEquals(6,d.revision());
     }
     @Test void staleRevisionIsRejected(){
         Deal d=draft();assertThrows(IllegalStateException.class,()->d.transitionTo(DealStatus.INITIATED,initiator,NOW,"",1));
