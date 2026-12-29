@@ -14,7 +14,13 @@ public final class JdbcTransactionBoundary implements TransactionBoundary {
     @Override public <T> T execute(Work<T> work) {
         Objects.requireNonNull(work, "work");
         Connection joined = currentOrNull();
-        if (joined != null) return work.run();
+        if (joined != null) {
+            try { return work.run(); }
+            catch (RuntimeException | Error failure) {
+                JdbcConnectionContext.markRollbackOnly();
+                throw failure;
+            }
+        }
         try (Connection connection = dataSource.getConnection()) {
             boolean previousAutoCommit = connection.getAutoCommit();
             int previousIsolation = connection.getTransactionIsolation();
@@ -23,6 +29,8 @@ public final class JdbcTransactionBoundary implements TransactionBoundary {
                 connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
                 connection.setAutoCommit(false);
                 T result = work.run();
+                if (JdbcConnectionContext.isRollbackOnly())
+                    throw new IllegalStateException("Transaction was marked rollback-only by a nested operation");
                 connection.commit();
                 return result;
             } catch (RuntimeException | Error failure) {
