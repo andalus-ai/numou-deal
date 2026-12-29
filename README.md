@@ -29,4 +29,4 @@ Read AGENTS.md and the ownership, domain model, lifecycle and roadmap documents 
 
 The first increment establishes a framework-neutral Java 21 domain artifact with deal identity, typed classification, contextual participants, guarded lifecycle transitions and transition provenance. It has no Quarkus, persistence, HTTP, broker or sibling artifact dependency.
 
-Application authorization, tenant-scoped persistence, idempotent command handling, transactional outbox, due-diligence adapters, governance integration, contract/partnership/venture formation and BOS handoff are not implemented. This repository is not production-ready.
+The framework-neutral application boundary now defines trusted command context, authorization, tenant-scoped repository and unit-of-work ports, idempotency receipts, outbox envelopes, and create/invite/respond/transition/read use cases. Production adapters, durable transaction guarantees, due-diligence adapters, governance integration, contract/partnership/venture formation and BOS handoff remain unimplemented. The in-memory test adapters are not production infrastructure; this repository is not production-ready.
