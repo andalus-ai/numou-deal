@@ -24,8 +24,10 @@
 ## M3 — Proposals and negotiation
 - [x] Immutable proposal revisions, counteroffers and schema-governed term snapshots.
 - [x] Negotiation rounds, issue resolution and accepted-term snapshots.
-- [ ] Proposal/round application use cases, authorization, idempotency, tenant-scoped persistence and outbox.
-- [ ] Schema publication/compatibility contract and negotiation event contracts.
+- [x] Proposal/round application use cases, authorization actions, typed idempotency receipts, tenant-scoped repository ports and negotiation outbox port.
+- [x] Versioned negotiation event envelope with resource revision distinct from Deal revision.
+- [ ] Schema publication/compatibility contract and externally published negotiation event contracts.
+- [ ] Production persistence, authorization and transactional outbox adapters (tracked in M6).
 
 ## M4 — Due diligence and evidence
 - [ ] Case/checklist lifecycle, evidence references and access classification.
