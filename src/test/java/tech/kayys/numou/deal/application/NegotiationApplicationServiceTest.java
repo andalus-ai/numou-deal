@@ -103,6 +103,24 @@ class NegotiationApplicationServiceTest {
                 deal.id(), roundId, 3));
     }
 
+    @Test void issueAuthorCanWithdrawAndRoundCanBeCancelled() {
+        Deal deal = negotiatingDeal();
+        NegotiationRoundId roundId = NegotiationRoundId.newId();
+        service.openRound(context(UUID.randomUUID(), initiatorParty, "round-cancel-open", 6),
+                deal.id(), roundId, 2);
+        UUID issueId = UUID.randomUUID();
+        service.raiseIssue(context(UUID.randomUUID(), investorParty, "issue-withdraw-raise", 7),
+                deal.id(), roundId, issueId, "scope.detail", "Clarify scope", 1);
+        NegotiationRound withdrawn = service.withdrawIssue(
+                context(UUID.randomUUID(), investorParty, "issue-withdraw", 8),
+                deal.id(), roundId, issueId, 2);
+        assertEquals(NegotiationIssueStatus.WITHDRAWN, withdrawn.issues().getFirst().status());
+        NegotiationRound cancelled = service.cancelRound(
+                context(UUID.randomUUID(), initiatorParty, "round-cancel", 9),
+                deal.id(), roundId, 3);
+        assertEquals(NegotiationRoundStatus.CANCELLED, cancelled.status());
+    }
+
     private static final class MemoryDeals implements DealRepository {
         private final Map<String, Deal> values = new HashMap<>();
         public Optional<Deal> findById(UUID tenantId, DealId id) {
