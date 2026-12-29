@@ -17,7 +17,11 @@ class DealApplicationServiceTest {
             idempotency, events::add);
 
     private CommandContext context(UUID tenant, UUID actor, String key) {
-        return new CommandContext(tenant, actor, actor, "corr-1", null, key, NOW);
+        return context(tenant, actor, actor, key);
+    }
+
+    private CommandContext context(UUID tenant, UUID actor, UUID actorParty, String key) {
+        return new CommandContext(tenant, actor, actorParty, "corr-1", null, key, NOW);
     }
 
     @Test void createIsTenantScopedAndIdempotent() {
@@ -45,7 +49,10 @@ class DealApplicationServiceTest {
         service.transition(context(tenant, initiator, "start-1"), deal.id(), DealStatus.INITIATED, "", 1);
         service.transition(context(tenant, initiator, "invite-stage"), deal.id(), DealStatus.INVITING, "", 2);
         service.transition(context(tenant, initiator, "discover"), deal.id(), DealStatus.DISCOVERY, "", 3);
-        Deal accepted = service.respond(context(tenant, invitee, "respond-1"), deal.id(), true, 4);
+        UUID inviteeActor = UUID.randomUUID();
+        Deal accepted = service.respond(context(tenant, inviteeActor, invitee, "respond-1"), deal.id(), true, 4);
+        assertEquals(inviteeActor, events.get(5).actorId());
+        assertEquals(invitee, events.get(5).actorPartyId());
         assertEquals(2, accepted.acceptedParticipantCount());
         Deal negotiating = service.transition(context(tenant, initiator, "negotiation"),
                 deal.id(), DealStatus.NEGOTIATION, "Terms discussion", 5);
