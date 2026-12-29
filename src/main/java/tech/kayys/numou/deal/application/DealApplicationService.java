@@ -10,15 +10,18 @@ import java.util.UUID;
  * Framework-neutral command/query boundary. Adapters must construct CommandContext
  * from authenticated identity and trusted request metadata, never request-body actor/tenant fields.
  */
-public final class DealApplicationService {
-    private final DealRepository repository;
-    private final AuthorizationPort authorization;
-    private final UnitOfWork unitOfWork;
-    private final IdempotencyStore idempotency;
-    private final OutboxPort outbox;
+public final class DealApplicationService implements tech.kayys.numou.deal.application.port.in.DealCommands, tech.kayys.numou.deal.application.port.in.DealQueries {
+    private final tech.kayys.numou.deal.application.port.out.DealStore repository;
+    private final tech.kayys.numou.deal.application.port.out.AccessPolicy authorization;
+    private final tech.kayys.numou.deal.application.port.out.TransactionBoundary unitOfWork;
+    private final tech.kayys.numou.deal.application.port.out.CommandDeduplication idempotency;
+    private final tech.kayys.numou.deal.application.port.out.EventOutbox outbox;
 
-    public DealApplicationService(DealRepository repository, AuthorizationPort authorization,
-                                  UnitOfWork unitOfWork, IdempotencyStore idempotency, OutboxPort outbox) {
+    public DealApplicationService(tech.kayys.numou.deal.application.port.out.DealStore repository,
+                                  tech.kayys.numou.deal.application.port.out.AccessPolicy authorization,
+                                  tech.kayys.numou.deal.application.port.out.TransactionBoundary unitOfWork,
+                                  tech.kayys.numou.deal.application.port.out.CommandDeduplication idempotency,
+                                  tech.kayys.numou.deal.application.port.out.EventOutbox outbox) {
         this.repository = Objects.requireNonNull(repository);
         this.authorization = Objects.requireNonNull(authorization);
         this.unitOfWork = Objects.requireNonNull(unitOfWork);
