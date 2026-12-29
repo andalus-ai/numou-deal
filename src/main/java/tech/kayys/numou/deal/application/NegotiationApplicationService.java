@@ -8,18 +8,22 @@ import java.util.function.Function;
  * Framework-neutral application boundary for proposals and negotiation rounds.
  * Adapters supply trusted CommandContext and transactional repository/outbox implementations.
  */
-public final class NegotiationApplicationService {
-    private final DealRepository deals;
-    private final ProposalRepository proposals;
-    private final NegotiationRoundRepository rounds;
-    private final AuthorizationPort authorization;
-    private final UnitOfWork unitOfWork;
-    private final NegotiationIdempotencyStore idempotency;
-    private final NegotiationOutboxPort outbox;
+public final class NegotiationApplicationService implements tech.kayys.numou.deal.application.port.in.NegotiationCommands, tech.kayys.numou.deal.application.port.in.NegotiationQueries {
+    private final tech.kayys.numou.deal.application.port.out.DealStore deals;
+    private final tech.kayys.numou.deal.application.port.out.ProposalStore proposals;
+    private final tech.kayys.numou.deal.application.port.out.NegotiationRoundStore rounds;
+    private final tech.kayys.numou.deal.application.port.out.AccessPolicy authorization;
+    private final tech.kayys.numou.deal.application.port.out.TransactionBoundary unitOfWork;
+    private final tech.kayys.numou.deal.application.port.out.NegotiationCommandDeduplication idempotency;
+    private final tech.kayys.numou.deal.application.port.out.NegotiationEventOutbox outbox;
 
-    public NegotiationApplicationService(DealRepository deals, ProposalRepository proposals,
-            NegotiationRoundRepository rounds, AuthorizationPort authorization, UnitOfWork unitOfWork,
-            NegotiationIdempotencyStore idempotency, NegotiationOutboxPort outbox) {
+    public NegotiationApplicationService(tech.kayys.numou.deal.application.port.out.DealStore deals,
+            tech.kayys.numou.deal.application.port.out.ProposalStore proposals,
+            tech.kayys.numou.deal.application.port.out.NegotiationRoundStore rounds,
+            tech.kayys.numou.deal.application.port.out.AccessPolicy authorization,
+            tech.kayys.numou.deal.application.port.out.TransactionBoundary unitOfWork,
+            tech.kayys.numou.deal.application.port.out.NegotiationCommandDeduplication idempotency,
+            tech.kayys.numou.deal.application.port.out.NegotiationEventOutbox outbox) {
         this.deals = Objects.requireNonNull(deals);
         this.proposals = Objects.requireNonNull(proposals);
         this.rounds = Objects.requireNonNull(rounds);
