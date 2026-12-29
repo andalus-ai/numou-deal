@@ -97,7 +97,7 @@ class NegotiationApplicationServiceTest {
         assertEquals(NegotiationRoundStatus.CLOSED, closed.status());
         assertEquals(4, events.size());
         assertEquals(raised.revision(), events.get(1).resourceRevision());
-        assertEquals(DealAction.RESOLVE_NEGOTIATION_ISSUE, authorized.get(3));
+        assertEquals(DealAction.RESOLVE_NEGOTIATION_ISSUE, authorized.get(2));
         assertThrows(IllegalStateException.class, () -> service.closeRound(
                 context(UUID.randomUUID(), initiatorParty, "round-close-again", 10),
                 deal.id(), roundId, 3));
