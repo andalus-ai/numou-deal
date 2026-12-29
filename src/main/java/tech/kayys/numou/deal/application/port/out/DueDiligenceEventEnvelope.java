@@ -9,6 +9,6 @@ public record DueDiligenceEventEnvelope(UUID eventId, String eventType, int sche
         Objects.requireNonNull(eventId); Objects.requireNonNull(eventType); Objects.requireNonNull(tenantId);
         Objects.requireNonNull(actorId); Objects.requireNonNull(actorPartyId); Objects.requireNonNull(correlationId);
         Objects.requireNonNull(dealId); Objects.requireNonNull(caseId); Objects.requireNonNull(occurredAt);
-        if(schemaVersion<1||resourceRevision<1)throw new IllegalArgumentException("invalid schema/resource revision");
+        if(schemaVersion<1||resourceRevision<0)throw new IllegalArgumentException("invalid schema/resource revision");
     }
 }
