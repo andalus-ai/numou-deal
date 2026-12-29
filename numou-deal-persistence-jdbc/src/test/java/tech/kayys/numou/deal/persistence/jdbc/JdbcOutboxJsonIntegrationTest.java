@@ -70,13 +70,13 @@ class JdbcOutboxJsonIntegrationTest {
             throw new IllegalStateException("rollback probe");
         }));
         tx.execute(() -> {
-            JdbcConnectionContext.tenantScope(tenant.toString());
+            setTenantScope(tenant);
             assertEquals(0, outboxCount(tenant));
             return null;
         });
     }
 
-    private static int outboxCount(UUID tenant) {
+    private static void setTenantScope(UUID tenant) {\n        try { JdbcConnectionContext.tenantScope(tenant.toString()); }\n        catch (SQLException failure) { throw new AssertionError("Unable to set tenant scope", failure); }\n    }\n\n    private static int outboxCount(UUID tenant) {
         try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement(
                 "SELECT COUNT(*) FROM deal_outbox WHERE tenant_id = ?")) {
             s.setObject(1, tenant);
