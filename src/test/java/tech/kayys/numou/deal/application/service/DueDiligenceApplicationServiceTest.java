@@ -59,9 +59,10 @@ class DueDiligenceApplicationServiceTest {
                 deal.id(),id,2);
         assertEquals(DueDiligenceStatus.COMPLETED,completed.status());
         assertEquals(4,events.size());
-        assertEquals(DealAction.SUBMIT_DUE_DILIGENCE_EVIDENCE,authorized.get(1));
-        assertEquals(DealAction.MANAGE_DUE_DILIGENCE,authorized.get(2));
-        assertEquals(DealAction.COMPLETE_DUE_DILIGENCE,authorized.get(3));
+        assertEquals(DealAction.OPEN_DUE_DILIGENCE,authorized.get(1));
+        assertEquals(DealAction.SUBMIT_DUE_DILIGENCE_EVIDENCE,authorized.get(2));
+        assertEquals(DealAction.MANAGE_DUE_DILIGENCE,authorized.get(3));
+        assertEquals(DealAction.COMPLETE_DUE_DILIGENCE,authorized.get(4));
         assertEquals(3,events.getLast().resourceRevision());
     }
 
