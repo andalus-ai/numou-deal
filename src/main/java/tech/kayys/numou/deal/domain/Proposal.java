@@ -44,8 +44,9 @@ public final class Proposal {
     public void accept(Deal deal, UUID partyId, int proposalVersion, Instant at, long expectedRevision) {
         assertRevision(expectedRevision);
         requireOpenAndCurrent(deal, proposalVersion, at);
-        ProposalRevision current = currentRevision();
+        ProposalRevision current = latestRevision();
         requireRecipient(current, partyId);
+        requireActiveParticipant(deal, partyId);
         requireNoResponse(current.version(), partyId);
         responses.add(new ProposalResponse(current.version(), partyId, ProposalResponseDecision.ACCEPTED, at, ""));
         if (acceptedBy(current.version()).containsAll(current.recipientPartyIds())) {
@@ -72,9 +73,10 @@ public final class Proposal {
             String title, String summary, String schemaId, int schemaVersion,
             List<ProposalTerm> terms, Instant at, Instant expiresAt, long expectedRevision) {
         assertRevision(expectedRevision);
-        requireOpenAndCurrent(deal, currentRevision().version(), at);
-        ProposalRevision previous = currentRevision();
+        requireOpenAndCurrent(deal, latestRevision().version(), at);
+        ProposalRevision previous = latestRevision();
         requireRecipient(previous, proposerPartyId);
+        requireActiveParticipant(deal, proposerPartyId);
         requireNoResponse(previous.version(), proposerPartyId);
         requireActiveRecipients(deal, proposerPartyId, recipientPartyIds);
         responses.add(new ProposalResponse(previous.version(), proposerPartyId,
@@ -88,7 +90,7 @@ public final class Proposal {
     public void withdraw(UUID proposerPartyId, Instant at, long expectedRevision) {
         assertRevision(expectedRevision);
         requireOpen();
-        if (!currentRevision().proposedByPartyId().equals(Objects.requireNonNull(proposerPartyId)))
+        if (!latestRevision().proposedByPartyId().equals(Objects.requireNonNull(proposerPartyId)))
             throw new IllegalArgumentException("only the current proposer may withdraw the proposal");
         requireTime(at);
         status = ProposalStatus.WITHDRAWN;
@@ -99,7 +101,7 @@ public final class Proposal {
         assertRevision(expectedRevision);
         requireOpen();
         requireTime(at);
-        Instant expiresAt = currentRevision().expiresAt();
+        Instant expiresAt = latestRevision().expiresAt();
         if (expiresAt == null || at.isBefore(expiresAt))
             throw new IllegalStateException("proposal has not reached its expiry time");
         status = ProposalStatus.EXPIRED;
@@ -157,7 +159,7 @@ public final class Proposal {
                 .map(ProposalResponse::partyId).collect(Collectors.toUnmodifiableSet());
     }
 
-    private ProposalRevision currentRevision() { return revisions.get(revisions.size() - 1); }
+    private ProposalRevision latestRevision() { return revisions.get(revisions.size() - 1); }
     private void requireOpen() { if (status != ProposalStatus.OPEN) throw new IllegalStateException("proposal is not open"); }
     private void requireTime(Instant at) {
         Objects.requireNonNull(at, "at");
@@ -177,6 +179,6 @@ public final class Proposal {
     public Instant updatedAt() { return updatedAt; }
     public List<ProposalRevision> revisions() { return List.copyOf(revisions); }
     public List<ProposalResponse> responses() { return List.copyOf(responses); }
-    public ProposalRevision currentRevision() { return currentRevision(); }
+    public ProposalRevision currentRevision() { return latestRevision(); }
     public Optional<AcceptedTermsSnapshot> acceptedTerms() { return Optional.ofNullable(acceptedTerms); }
 }
