@@ -14,7 +14,9 @@
 - [x] Contextual multi-party participants and invitation responses.
 - [x] Guarded lifecycle transitions with actor/time provenance and optimistic revision.
 - [x] Domain unit tests.
-- [ ] Proposal revisions and term negotiation model.
+- [x] Immutable proposal revisions, counteroffers and schema-governed term snapshots.
+- [x] Negotiation rounds, issue resolution and accepted-term snapshots.
+- [ ] M3 application use cases, authorization, idempotency, tenant-scoped persistence and outbox.
 
 ## M2 — Application boundary
 - [x] Trusted command context and fail-closed authorization port.
