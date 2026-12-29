@@ -119,7 +119,6 @@ public final class DueDiligenceApplicationService implements DueDiligenceUseCase
     }
     private DueDiligenceCase mutate(CommandContext context,DealId dealId,DueDiligenceCaseId caseId,
             String fp,String eventType,java.util.function.BiConsumer<DueDiligenceCase,Deal> operation) {
-        access.requireAllowed(context,DealAction.MANAGE_DUE_DILIGENCE,dealId,null);
         return transactions.execute(()->{
             Optional<DueDiligenceCase> replay=replay(context,fp);
             if(replay.isPresent())return replay.get();
