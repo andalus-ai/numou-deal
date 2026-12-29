@@ -59,3 +59,8 @@ Earlier application-root interfaces are deprecated aliases extending canonical `
 ## Verification
 
 The Maven reactor is the build boundary. Domain and Application tests run independently of infrastructure. Architecture tests must enforce Domain independence and prohibit Application-to-adapter dependencies. Adapter integration tests must exercise the actual database boundary; in-memory tests do not prove JDBC behavior.
+
+
+## Proposal persistence guarantees
+
+`ProposalStore` is implemented by the JDBC persistence module. Proposal heads use optimistic revision checks; proposal revisions, recipient sets, typed terms, responses and the accepted-terms snapshot are append-only database records. Counteroffers append a new revision linked to the immediately superseded revision, while responses remain attached to the exact revision they answer. The accepted snapshot references the exact accepted revision and all required recipients. Every proposal table has forced row-level tenant security, and database triggers reject updates or deletes to historical proposal records. Proposal queries execute inside the application transaction boundary so tenant session scope and the JDBC connection are shared with the Deal lookup.

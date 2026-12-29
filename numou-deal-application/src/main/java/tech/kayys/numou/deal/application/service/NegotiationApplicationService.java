@@ -178,18 +178,22 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
 
     public Proposal getProposal(CommandContext context, DealId dealId, ProposalId proposalId) {
         authorization.requireAllowed(context, DealAction.READ, dealId, null);
-        requireDeal(context, dealId);
-        return proposals.findById(context.tenantId(), proposalId)
-                .filter(p -> p.dealId().equals(dealId))
-                .orElseThrow(() -> new IllegalArgumentException("proposal not found"));
+        return unitOfWork.execute(() -> {
+            requireDeal(context, dealId);
+            return proposals.findById(context.tenantId(), proposalId)
+                    .filter(p -> p.dealId().equals(dealId))
+                    .orElseThrow(() -> new IllegalArgumentException("proposal not found"));
+        });
     }
 
     public NegotiationRound getRound(CommandContext context, DealId dealId, NegotiationRoundId roundId) {
         authorization.requireAllowed(context, DealAction.READ, dealId, null);
-        requireDeal(context, dealId);
-        return rounds.findById(context.tenantId(), roundId)
-                .filter(r -> r.dealId().equals(dealId))
-                .orElseThrow(() -> new IllegalArgumentException("negotiation round not found"));
+        return unitOfWork.execute(() -> {
+            requireDeal(context, dealId);
+            return rounds.findById(context.tenantId(), roundId)
+                    .filter(r -> r.dealId().equals(dealId))
+                    .orElseThrow(() -> new IllegalArgumentException("negotiation round not found"));
+        });
     }
 
     private Proposal mutateProposal(CommandContext context, DealId dealId, ProposalId id, String fp,

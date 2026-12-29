@@ -19,11 +19,12 @@ public final class Proposal {
     private AcceptedTermsSnapshot acceptedTerms;
     private Instant updatedAt;
     private long revision;
+    private long expectedStoredRevision;
 
-    private Proposal(ProposalId id, Deal deal, ProposalRevision initial) {
+    private Proposal(ProposalId id, UUID tenantId, DealId dealId, ProposalRevision initial) {
         this.id = Objects.requireNonNull(id);
-        this.tenantId = deal.tenantId();
-        this.dealId = deal.id();
+        this.tenantId = Objects.requireNonNull(tenantId);
+        this.dealId = Objects.requireNonNull(dealId);
         this.createdAt = initial.proposedAt();
         this.updatedAt = initial.proposedAt();
         this.revisions.add(initial);
@@ -38,7 +39,86 @@ public final class Proposal {
         requireActiveRecipients(deal, proposerPartyId, recipientPartyIds);
         ProposalRevision first = new ProposalRevision(1, 0, proposerPartyId, recipientPartyIds,
                 title, summary, schemaId, schemaVersion, terms, at, expiresAt);
-        return new Proposal(id, deal, first);
+        return new Proposal(id, deal.tenantId(), deal.id(), first);
+    }
+
+    /** Rehydrates a persisted proposal and validates its immutable history and accepted snapshot. */
+    public static Proposal reconstitute(ProposalId id, UUID tenantId, DealId dealId,
+            ProposalStatus status, long revision, long expectedStoredRevision,
+            Instant createdAt, Instant updatedAt, List<ProposalRevision> revisions,
+            List<ProposalResponse> responses, AcceptedTermsSnapshot acceptedTerms) {
+        Objects.requireNonNull(status, "status");
+        Objects.requireNonNull(createdAt, "createdAt");
+        Objects.requireNonNull(updatedAt, "updatedAt");
+        Objects.requireNonNull(revisions, "revisions");
+        Objects.requireNonNull(responses, "responses");
+        if (revision < 1 || expectedStoredRevision < 0 || expectedStoredRevision > revision)
+            throw new IllegalArgumentException("invalid persisted proposal revision");
+        if (revisions.isEmpty()) throw new IllegalArgumentException("persisted proposal must contain a revision");
+
+        List<ProposalRevision> revisionCopy = List.copyOf(revisions);
+        for (int i = 0; i < revisionCopy.size(); i++) {
+            ProposalRevision item = revisionCopy.get(i);
+            int expectedVersion = i + 1;
+            int expectedSupersedes = i == 0 ? 0 : i;
+            if (item.version() != expectedVersion || item.supersedesVersion() != expectedSupersedes)
+                throw new IllegalArgumentException("proposal revision lineage must be contiguous and immutable");
+        }
+        if (!createdAt.equals(revisionCopy.getFirst().proposedAt()))
+            throw new IllegalArgumentException("createdAt must match the first proposal revision");
+
+        Map<Integer, ProposalRevision> byVersion = new HashMap<>();
+        revisionCopy.forEach(item -> byVersion.put(item.version(), item));
+        Set<String> responseKeys = new HashSet<>();
+        Instant latestActivity = createdAt;
+        for (ProposalResponse response : responses) {
+            ProposalRevision target = byVersion.get(response.revisionVersion());
+            if (target == null || !target.recipientPartyIds().contains(response.partyId()))
+                throw new IllegalArgumentException("persisted response must target a recipient of an existing revision");
+            String key = response.revisionVersion() + ":" + response.partyId();
+            if (!responseKeys.add(key))
+                throw new IllegalArgumentException("a party may respond only once to a proposal revision");
+            if (response.respondedAt().isBefore(target.proposedAt()))
+                throw new IllegalArgumentException("response cannot precede its proposal revision");
+            if (response.respondedAt().isAfter(latestActivity)) latestActivity = response.respondedAt();
+        }
+        ProposalRevision current = revisionCopy.getLast();
+        if (status == ProposalStatus.ACCEPTED) {
+            if (acceptedTerms == null || !acceptedTerms.proposalId().equals(id)
+                    || !acceptedTerms.dealId().equals(dealId)
+                    || !acceptedTerms.acceptedRevision().equals(current)
+                    || !acceptedTerms.acceptedByPartyIds().equals(current.recipientPartyIds()))
+                throw new IllegalArgumentException("accepted proposal must pin its current revision and all recipients");
+            Set<UUID> acceptedBy = responses.stream()
+                    .filter(r -> r.revisionVersion() == current.version()
+                            && r.decision() == ProposalResponseDecision.ACCEPTED)
+                    .map(ProposalResponse::partyId).collect(Collectors.toSet());
+            if (!acceptedBy.equals(current.recipientPartyIds()))
+                throw new IllegalArgumentException("accepted snapshot requires an accepted response from every recipient");
+            if (acceptedTerms.acceptedAt().isBefore(latestActivity))
+                throw new IllegalArgumentException("accepted timestamp cannot precede recipient responses");
+            latestActivity = acceptedTerms.acceptedAt();
+        } else if (acceptedTerms != null) {
+            throw new IllegalArgumentException("only an accepted proposal may contain an accepted terms snapshot");
+        }
+        if (status == ProposalStatus.REJECTED && responses.stream().noneMatch(
+                r -> r.revisionVersion() == current.version() && r.decision() == ProposalResponseDecision.REJECTED))
+            throw new IllegalArgumentException("rejected proposal must have a rejection response on its current revision");
+        if (updatedAt.isBefore(latestActivity))
+            throw new IllegalArgumentException("updatedAt cannot precede persisted proposal activity");
+        if (revision < revisionCopy.size())
+            throw new IllegalArgumentException("aggregate revision cannot be lower than its proposal history length");
+
+        Proposal proposal = new Proposal(id, tenantId, dealId, revisionCopy.getFirst());
+        proposal.revisions.clear();
+        proposal.revisions.addAll(revisionCopy);
+        proposal.responses.addAll(responses);
+        proposal.status = status;
+        proposal.revision = revision;
+        proposal.expectedStoredRevision = expectedStoredRevision;
+        proposal.updatedAt = updatedAt;
+        proposal.acceptedTerms = acceptedTerms;
+        return proposal;
     }
 
     public void accept(Deal deal, UUID partyId, int proposalVersion, Instant at, long expectedRevision) {
@@ -176,6 +256,7 @@ public final class Proposal {
     public DealId dealId() { return dealId; }
     public ProposalStatus status() { return status; }
     public long revision() { return revision; }
+    public long expectedStoredRevision() { return expectedStoredRevision; }
     public Instant createdAt() { return createdAt; }
     public Instant updatedAt() { return updatedAt; }
     public List<ProposalRevision> revisions() { return List.copyOf(revisions); }
