@@ -45,7 +45,7 @@ class JdbcOutboxJsonIntegrationTest {
     @Test void jsonbBuilderPreservesQuotesBackslashesAndControlCharacters() {
         UUID tenant = UUID.randomUUID(), actor = UUID.randomUUID(), party = UUID.randomUUID();
         UUID dealId = UUID.randomUUID(), resourceId = UUID.randomUUID();
-        String eventType = "deal.event\\nwith quote \" and slash \\";
+        String eventType = "deal.event\nwith quote \" and slash \\";
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         tx.execute(() -> {
             dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, tenant, actor, party,
