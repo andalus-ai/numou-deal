@@ -30,4 +30,4 @@ When terms are accepted, Deal retains the accepted snapshot as negotiation prove
 
 ## Current implementation boundary
 
-The Java domain artifact implements proposal revisions, counteroffers, per-recipient responses, rejection/withdrawal/expiry, accepted-term snapshots, negotiation rounds and issue resolution. The M3 application use cases, tenant-scoped persistence, authorization, transactional outbox adapters, schema publication/compatibility registry, and downstream formation adapters remain future work.
+The Java artifact implements proposal revisions, counteroffers, per-recipient responses, rejection/withdrawal/expiry, accepted-term snapshots, negotiation rounds and issue resolution. The M3 application boundary now exposes proposal and round commands/queries, explicit authorization actions, tenant-scoped repository ports, negotiation-specific idempotency receipts and a versioned outbox envelope. Production persistence, authorization and transactional outbox adapters, schema publication/compatibility registry, and downstream formation adapters remain future work.
