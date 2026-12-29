@@ -71,16 +71,22 @@ class JdbcOutboxJsonIntegrationTest {
         }));
         tx.execute(() -> {
             JdbcConnectionContext.tenantScope(tenant.toString());
-            try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement(
-                    "SELECT COUNT(*) FROM deal_outbox WHERE tenant_id = ?")) {
-                s.setObject(1, tenant);
-                try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); assertEquals(0, r.getInt(1)); }
-            }
+            assertEquals(0, outboxCount(tenant));
             return null;
         });
     }
 
-    private static String payloadEventType(UUID dealId, String resourceType, UUID resourceId) throws SQLException {
+    private static int outboxCount(UUID tenant) {
+        try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement(
+                "SELECT COUNT(*) FROM deal_outbox WHERE tenant_id = ?")) {
+            s.setObject(1, tenant);
+            try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); return r.getInt(1); }
+        } catch (SQLException failure) {
+            throw new AssertionError("Unable to count outbox events", failure);
+        }
+    }
+
+    private static String payloadEventType(UUID dealId, String resourceType, UUID resourceId) {
         try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement("""
                 SELECT payload ->> 'eventType' FROM deal_outbox
                 WHERE tenant_id = current_setting('app.tenant_id')::uuid
@@ -89,6 +95,8 @@ class JdbcOutboxJsonIntegrationTest {
                 """)) {
             s.setObject(1, dealId); s.setString(2, resourceType); s.setObject(3, resourceId);
             try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); return r.getString(1); }
+        } catch (SQLException failure) {
+            throw new AssertionError("Unable to read outbox JSON payload", failure);
         }
     }
 }
