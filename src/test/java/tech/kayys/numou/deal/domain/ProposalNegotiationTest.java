@@ -70,6 +70,8 @@ class ProposalNegotiationTest {
         Proposal proposal = proposal(deal);
         assertThrows(IllegalArgumentException.class,
                 () -> proposal.accept(deal, initiator, 1, NOW.plusSeconds(6), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> proposal.reject(deal, UUID.randomUUID(), 1, "Outsider", NOW.plusSeconds(6), 1));
         assertThrows(IllegalStateException.class,
                 () -> proposal.accept(deal, investor, 2, NOW.plusSeconds(6), 1));
     }
