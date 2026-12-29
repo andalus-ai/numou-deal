@@ -63,6 +63,7 @@ public final class Proposal {
         requireOpenAndCurrent(deal, proposalVersion, at);
         ProposalRevision current = currentRevision();
         requireRecipient(current, partyId);
+        requireActiveParticipant(deal, partyId);
         requireNoResponse(current.version(), partyId);
         responses.add(new ProposalResponse(current.version(), partyId, ProposalResponseDecision.REJECTED, at, reason));
         status = ProposalStatus.REJECTED;
