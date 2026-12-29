@@ -119,15 +119,17 @@ public final class JdbcNegotiationRoundStore implements NegotiationRoundStore {
 
     private static void persistIssues(Connection c, NegotiationRound round) throws SQLException {
         for (NegotiationIssue issue : round.issues()) {
-            boolean exists;
+            Optional<Long> storedIssueRevision;
             try (PreparedStatement s = c.prepareStatement("""
                     SELECT issue_revision FROM negotiation_issues
                     WHERE tenant_id = ? AND round_id = ? AND issue_id = ?
                     """)) {
                 s.setObject(1, round.tenantId()); s.setObject(2, round.id().value()); s.setObject(3, issue.id());
-                try (ResultSet r = s.executeQuery()) { exists = r.next(); }
+                try (ResultSet r = s.executeQuery()) {
+                    storedIssueRevision = r.next() ? Optional.of(r.getLong(1)) : Optional.empty();
+                }
             }
-            if (!exists) {
+            if (storedIssueRevision.isEmpty()) {
                 try (PreparedStatement s = c.prepareStatement("""
                         INSERT INTO negotiation_issues(tenant_id, round_id, issue_id, deal_id,
                             code, description, raised_by_party_id, status, resolution,
@@ -135,7 +137,9 @@ public final class JdbcNegotiationRoundStore implements NegotiationRoundStore {
                             withdrawn_by_party_id, withdrawn_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """)) { bindIssue(s, round, issue); s.executeUpdate(); }
-            } else {
+            } else if (storedIssueRevision.get() < issue.revision()) {
+                if (storedIssueRevision.get() != issue.revision() - 1)
+                    throw new OptimisticLockException("Negotiation issue history contains a revision gap");
                 try (PreparedStatement s = c.prepareStatement("""
                         UPDATE negotiation_issues SET status = ?, resolution = ?,
                             resolved_by_party_id = ?, resolved_at = ?, issue_revision = ?,
@@ -147,10 +151,12 @@ public final class JdbcNegotiationRoundStore implements NegotiationRoundStore {
                     setInstant(s, 4, issue.resolvedAt()); s.setLong(5, issue.revision());
                     s.setObject(6, issue.withdrawnByPartyId()); setInstant(s, 7, issue.withdrawnAt());
                     s.setObject(8, round.tenantId()); s.setObject(9, round.id().value());
-                    s.setObject(10, issue.id()); s.setLong(11, issue.revision() - 1);
+                    s.setObject(10, issue.id()); s.setLong(11, storedIssueRevision.get());
                     if (s.executeUpdate() != 1)
                         throw new OptimisticLockException("Negotiation issue was concurrently modified");
                 }
+            } else if (storedIssueRevision.get() > issue.revision()) {
+                throw new OptimisticLockException("Persisted negotiation issue is ahead of the aggregate");
             }
             try (PreparedStatement s = c.prepareStatement("""
                     INSERT INTO negotiation_issue_history(tenant_id, round_id, issue_id, issue_revision,
