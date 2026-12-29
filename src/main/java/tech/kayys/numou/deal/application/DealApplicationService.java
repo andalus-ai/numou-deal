@@ -32,7 +32,7 @@ public final class DealApplicationService {
         return unitOfWork.execute(() -> {
             Optional<Deal> replay = replay(context, fingerprint);
             if (replay.isPresent()) return replay.get();
-            Deal deal = Deal.draft(DealId.newId(), context.tenantId(), context.actorId(),
+            Deal deal = Deal.draft(DealId.newId(), context.tenantId(), context.actorPartyId(),
                     type, title, description, context.occurredAt());
             repository.save(deal);
             emit(context, deal, "deal.created");
@@ -52,10 +52,10 @@ public final class DealApplicationService {
     }
 
     public Deal respond(CommandContext context, DealId dealId, boolean accepted, long expectedRevision) {
-        authorization.requireAllowed(context, DealAction.RESPOND_TO_INVITATION, dealId, context.actorId());
-        String fingerprint = fingerprint("RESPOND", dealId.value().toString(), Boolean.toString(accepted), Long.toString(expectedRevision));
+        authorization.requireAllowed(context, DealAction.RESPOND_TO_INVITATION, dealId, context.actorPartyId());
+        String fingerprint = fingerprint("RESPOND", dealId.value().toString(), context.actorPartyId().toString(), Boolean.toString(accepted), Long.toString(expectedRevision));
         return mutate(context, dealId, fingerprint, "deal.participant-response-recorded", deal -> {
-            deal.respondToInvitation(context.actorId(), accepted, context.occurredAt(), expectedRevision);
+            deal.respondToInvitation(context.actorPartyId(), accepted, context.occurredAt(), expectedRevision);
             return deal;
         });
     }
@@ -100,7 +100,7 @@ public final class DealApplicationService {
 
     private void emit(CommandContext context, Deal deal, String eventType) {
         outbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, context.tenantId(),
-                context.actorId(), context.correlationId(), context.causationId(), deal.id(),
+                context.actorId(), context.actorPartyId(), context.correlationId(), context.causationId(), deal.id(),
                 deal.revision(), context.occurredAt()));
     }
 
