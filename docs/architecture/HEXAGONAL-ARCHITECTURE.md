@@ -64,3 +64,7 @@ The Maven reactor is the build boundary. Domain and Application tests run indepe
 ## Proposal persistence guarantees
 
 `ProposalStore` is implemented by the JDBC persistence module. Proposal heads use optimistic revision checks; proposal revisions, recipient sets, typed terms, responses and the accepted-terms snapshot are append-only database records. Counteroffers append a new revision linked to the immediately superseded revision, while responses remain attached to the exact revision they answer. The accepted snapshot references the exact accepted revision and all required recipients. Every proposal table has forced row-level tenant security, and database triggers reject updates or deletes to historical proposal records. Proposal queries execute inside the application transaction boundary so tenant session scope and the JDBC connection are shared with the Deal lookup.
+
+## Negotiation-round persistence guarantees
+
+`NegotiationRoundStore` is implemented by the JDBC persistence module. Round state and proposal associations are tenant-scoped and saved in the caller's transaction. Round updates use optimistic revision checks. Negotiation issues retain a current-state row plus append-only revision snapshots for resolution and withdrawal provenance. Forced row-level security applies to round, proposal-link, issue, and issue-history tables. Application queries and commands must execute within `TransactionBoundary` so tenant session scope and all participating adapters share one connection.
