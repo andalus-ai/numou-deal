@@ -1,6 +1,5 @@
 package tech.kayys.numou.deal.application;
 
-public interface UnitOfWork {
-    <T> T execute(Work<T> work);
-    @FunctionalInterface interface Work<T> { T run(); }
-}
+/** @deprecated use the canonical outbound TransactionBoundary port. */
+@Deprecated(forRemoval = false)
+public interface UnitOfWork extends tech.kayys.numou.deal.application.port.out.TransactionBoundary {}
