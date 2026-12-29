@@ -16,7 +16,7 @@ class ProposalNegotiationTest {
 
     private Deal negotiatingDeal() {
         Deal deal = Deal.draft(DealId.newId(), tenant, initiator, DealType.INVESTMENT,
-                "Joint venture", "Exploration");
+                "Joint venture", "Exploration", NOW);
         deal.invite(investor, Set.of(ParticipantRole.INVESTOR_CANDIDATE), NOW, 0);
         deal.respondToInvitation(investor, true, NOW.plusSeconds(1), 1);
         deal.transitionTo(DealStatus.INITIATED, initiator, NOW.plusSeconds(2), "", 2);
