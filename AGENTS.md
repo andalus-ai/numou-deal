@@ -36,3 +36,5 @@ The Numou Core AGENTS.md, capability catalog, Domain Capability Matrix and Capab
 
 ## Testing
 Test lifecycle invariants, multi-party participation, tenant boundaries, authorization, idempotency, concurrency, proposal revision and event/outbox behavior as layers are introduced. Run the full root Maven reactor and adapter integration tests when available. Report exact commands and results; never claim unverified checks passed.
+
+- Negotiation-round JDBC persistence must implement the existing `NegotiationRoundStore` port, preserve tenant isolation, use the caller's transaction, and retain append-only issue revision history. Verify the complete Maven reactor and PostgreSQL Testcontainers coverage before promoting changes to `main`.
