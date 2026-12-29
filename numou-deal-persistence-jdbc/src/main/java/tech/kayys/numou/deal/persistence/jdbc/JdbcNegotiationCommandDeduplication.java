@@ -15,6 +15,13 @@ public final class JdbcNegotiationCommandDeduplication implements NegotiationCom
         Objects.requireNonNull(context, "context");
         try {
             JdbcConnectionContext.tenantScope(context.tenantId().toString());
+            // A missing row cannot be protected by SELECT FOR UPDATE. Serialize the
+            // tenant/actor/key tuple before lookup so concurrent first-use requests replay safely.
+            try (var lock = JdbcConnectionContext.current().prepareStatement(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+                lock.setString(1, context.tenantId() + ":" + context.actorId() + ":" + context.idempotencyKey());
+                lock.execute();
+            }
             String sql = """
                 SELECT request_fingerprint, resource_type, resource_id, deal_id
                 FROM deal_command_deduplication
