@@ -44,7 +44,7 @@ public final class DealApplicationService {
     public Deal invite(CommandContext context, DealId dealId, UUID partyId,
                        Set<ParticipantRole> roles, long expectedRevision) {
         authorization.requireAllowed(context, DealAction.INVITE_PARTICIPANT, dealId, partyId);
-        String fingerprint = "INVITE|" + dealId.value() + "|" + partyId + "|" + roles + "|" + expectedRevision;
+        String fingerprint = "INVITE|" + dealId.value() + "|" + partyId + "|" + roles.stream().sorted().toList() + "|" + expectedRevision;
         return mutate(context, dealId, fingerprint, "deal.participant-invited", deal -> {
             deal.invite(partyId, roles, context.occurredAt(), expectedRevision);
             return deal;
