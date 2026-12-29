@@ -69,6 +69,18 @@ public record NegotiationRound(UUID tenantId, NegotiationRoundId id, DealId deal
                 openedAt, null, Math.addExact(revision, 1));
     }
 
+    public NegotiationRound withdrawIssue(Deal deal, UUID issueId, UUID actorPartyId,
+                                          Instant at, long expectedRevision) {
+        assertRevision(expectedRevision); requireOpen(); requireSameDeal(deal); requireTime(at);
+        List<NegotiationIssue> next = new ArrayList<>(issues);
+        int index = -1;
+        for (int i = 0; i < next.size(); i++) if (next.get(i).id().equals(issueId)) { index = i; break; }
+        if (index < 0) throw new IllegalArgumentException("issue not found in this round");
+        next.set(index, next.get(index).withdraw(deal, actorPartyId, at));
+        return new NegotiationRound(tenantId, id, dealId, number, status, proposalIds, next,
+                openedAt, null, Math.addExact(revision, 1));
+    }
+
     public NegotiationRound close(Deal deal, Instant at, long expectedRevision) {
         assertRevision(expectedRevision); requireOpen(); requireSameDeal(deal); requireTime(at);
         if (issues.stream().anyMatch(issue -> issue.status() == NegotiationIssueStatus.OPEN))
