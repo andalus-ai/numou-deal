@@ -23,10 +23,10 @@ Deal does not own canonical identity, social graph or messaging, opportunity pub
 
 ## Architecture
 
-Read AGENTS.md and the [source ownership audit](docs/architecture/SOURCE-OWNERSHIP-AUDIT.md), ownership, domain model, lifecycle and roadmap documents under docs/.
+Read AGENTS.md, the [source ownership audit](docs/architecture/SOURCE-OWNERSHIP-AUDIT.md), the [proposal and negotiation model](docs/architecture/PROPOSAL-NEGOTIATION-MODEL.md), and the other architecture and roadmap documents under docs/.
 
 ## Initial implementation status
 
 The first increment establishes a framework-neutral Java 21 domain artifact with deal identity, typed classification, contextual participants, guarded lifecycle transitions and transition provenance. It has no Quarkus, persistence, HTTP, broker or sibling artifact dependency.
 
-The framework-neutral application boundary now defines trusted command context, authorization, tenant-scoped repository and unit-of-work ports, idempotency receipts, outbox envelopes, and create/invite/respond/transition/read use cases. Production adapters, durable transaction guarantees, due-diligence adapters, governance integration, contract/partnership/venture formation and BOS handoff remain unimplemented. The in-memory test adapters are not production infrastructure; this repository is not production-ready.
+The framework-neutral application boundary defines trusted command context, authorization, tenant-scoped repository and unit-of-work ports, idempotency receipts, outbox envelopes, and create/invite/respond/transition/read use cases. The domain now also models immutable proposal revisions, counteroffers, negotiation rounds, issue resolution and accepted-term snapshots. Production adapters, durable transaction guarantees, due-diligence adapters, governance integration, contract/partnership/venture formation and BOS handoff remain unimplemented. The in-memory test adapters are not production infrastructure; this repository is not production-ready.
