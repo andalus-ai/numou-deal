@@ -70,6 +70,7 @@ public final class DueDiligenceCase {
         if(!existing.code().equals(finding.code()) || !existing.raisedByPartyId().equals(finding.raisedByPartyId()))
             throw new IllegalArgumentException("finding identity cannot change");
         if(finding.revision()!=existing.revision()+1)throw new IllegalArgumentException("finding revision must advance by one");
+        if(finding.remediationOwnerPartyId()!=null) requireParticipant(deal,finding.remediationOwnerPartyId());
         findings.put(finding.id(),finding); revision++;
     }
     public void complete(Deal deal, UUID actorPartyId, long expectedRevision) {
