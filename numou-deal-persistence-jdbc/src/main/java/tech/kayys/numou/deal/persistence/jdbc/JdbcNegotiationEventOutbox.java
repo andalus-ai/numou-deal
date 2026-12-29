@@ -17,7 +17,9 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 (event_id, tenant_id, event_type, schema_version, actor_id, actor_party_id,
                  correlation_id, causation_id, deal_id, resource_type, resource_id,
                  resource_revision, occurred_at, payload)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb))
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object(
+                    'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'dealId', ?,
+                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?))
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
@@ -27,18 +29,15 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 statement.setObject(9, event.dealId()); statement.setString(10, event.resourceType());
                 statement.setObject(11, event.resourceId()); statement.setLong(12, event.resourceRevision());
                 statement.setTimestamp(13, Timestamp.from(event.occurredAt()));
-                statement.setString(14, "{\"eventId\":\"" + event.eventId()
-                    + "\",\"eventType\":\"" + escape(event.eventType())
-                    + "\",\"schemaVersion\":" + event.schemaVersion()
-                    + ",\"dealId\":\"" + event.dealId()
-                    + "\",\"resourceType\":\"" + escape(event.resourceType())
-                    + "\",\"resourceId\":\"" + event.resourceId()
-                    + "\",\"resourceRevision\":" + event.resourceRevision() + "}");
+                statement.setObject(14, event.eventId()); statement.setString(15, event.eventType());
+                statement.setInt(16, event.schemaVersion()); statement.setObject(17, event.dealId());
+                statement.setString(18, event.resourceType()); statement.setObject(19, event.resourceId());
+                statement.setLong(20, event.resourceRevision());
                 statement.executeUpdate();
             }
         } catch (SQLException failure) {
+            JdbcConnectionContext.markRollbackOnly();
             throw new JdbcPersistenceException("Unable to append negotiation event to outbox", failure);
         }
     }
-    private static String escape(String value) { return value.replace("\\", "\\\\").replace("\"", "\\\""); }
 }
