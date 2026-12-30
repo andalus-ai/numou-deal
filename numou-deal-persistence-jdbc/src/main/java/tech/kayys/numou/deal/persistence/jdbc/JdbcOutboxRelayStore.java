@@ -36,14 +36,21 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
                     ORDER BY created_at, event_id
                     FOR UPDATE SKIP LOCKED
                     LIMIT ?
+                ), claimed AS (
+                    UPDATE deal_outbox AS event
+                    SET locked_by = ?, lease_token = gen_random_uuid(), lease_until = ?, attempts = attempts + 1
+                    FROM candidates
+                    WHERE event.tenant_id = ? AND event.event_id = candidates.event_id
+                    RETURNING event.event_id
                 )
-                UPDATE deal_outbox AS event
-                SET locked_by = ?, lease_until = ?, attempts = attempts + 1
-                FROM candidates
-                WHERE event.tenant_id = ? AND event.event_id = candidates.event_id
-                RETURNING event.event_id, event.tenant_id, event.event_type, event.schema_version,
+                SELECT event.event_id, event.tenant_id, event.event_type, event.schema_version,
                     event.deal_id, event.resource_type, event.resource_id, event.resource_revision,
-                    event.occurred_at, event.payload::text, event.attempts, event.locked_by, event.lease_until
+                    event.occurred_at, event.payload::text, event.attempts, event.locked_by,
+                    event.lease_token, event.lease_until
+                FROM deal_outbox AS event
+                JOIN claimed ON claimed.event_id = event.event_id
+                WHERE event.tenant_id = ?
+                ORDER BY event.created_at, event.event_id
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, tenantId);
@@ -53,6 +60,7 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
                 statement.setObject(5, workerId);
                 statement.setTimestamp(6, Timestamp.from(now.plus(lease)));
                 statement.setObject(7, tenantId);
+                statement.setObject(8, tenantId);
                 try (var rows = statement.executeQuery()) {
                     List<OutboxDelivery> deliveries = new ArrayList<>();
                     while (rows.next()) {
@@ -60,7 +68,8 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
                                 rows.getObject(2, UUID.class), rows.getString(3), rows.getInt(4),
                                 rows.getObject(5, UUID.class), rows.getString(6), rows.getObject(7, UUID.class),
                                 rows.getLong(8), rows.getTimestamp(9).toInstant(), rows.getString(10),
-                                rows.getInt(11), rows.getObject(12, UUID.class), rows.getTimestamp(13).toInstant()));
+                                rows.getInt(11), rows.getObject(12, UUID.class),
+                                rows.getObject(13, UUID.class), rows.getTimestamp(14).toInstant()));
                     }
                     return List.copyOf(deliveries);
                 }
@@ -72,31 +81,31 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
     }
 
     @Override
-    public boolean acknowledge(UUID tenantId, UUID eventId, UUID workerId, Instant now) {
-        return complete(tenantId, eventId, workerId, now, """
-            UPDATE deal_outbox SET published_at = ?, locked_by = NULL, lease_until = NULL, last_error = NULL
-            WHERE tenant_id = ? AND event_id = ? AND locked_by = ? AND lease_until > ?
+    public boolean acknowledge(UUID tenantId, UUID eventId, UUID leaseToken, Instant now) {
+        return complete(tenantId, eventId, leaseToken, now, """
+            UPDATE deal_outbox SET published_at = ?, locked_by = NULL, lease_token = NULL,
+                lease_until = NULL, last_error = NULL
+            WHERE tenant_id = ? AND event_id = ? AND lease_token = ? AND lease_until > ?
               AND published_at IS NULL AND dead_lettered_at IS NULL
             """);
     }
 
     @Override
-    public boolean retry(UUID tenantId, UUID eventId, UUID workerId, Instant availableAt,
+    public boolean retry(UUID tenantId, UUID eventId, UUID leaseToken, Instant availableAt,
                          String failure, Instant now) {
-        Objects.requireNonNull(availableAt);
-        Objects.requireNonNull(failure);
+        Objects.requireNonNull(availableAt); Objects.requireNonNull(failure);
         try {
             JdbcConnectionContext.tenantScope(tenantId.toString());
             try (var statement = JdbcConnectionContext.current().prepareStatement("""
                 UPDATE deal_outbox
-                SET available_at = ?, last_error = ?, locked_by = NULL, lease_until = NULL
-                WHERE tenant_id = ? AND event_id = ? AND locked_by = ? AND lease_until > ?
+                SET available_at = ?, last_error = ?, locked_by = NULL, lease_token = NULL, lease_until = NULL
+                WHERE tenant_id = ? AND event_id = ? AND lease_token = ? AND lease_until > ?
                   AND published_at IS NULL AND dead_lettered_at IS NULL
                 """)) {
                 statement.setTimestamp(1, Timestamp.from(availableAt));
                 statement.setString(2, truncate(failure));
                 statement.setObject(3, tenantId); statement.setObject(4, eventId);
-                statement.setObject(5, workerId); statement.setTimestamp(6, Timestamp.from(now));
+                statement.setObject(5, leaseToken); statement.setTimestamp(6, Timestamp.from(now));
                 return statement.executeUpdate() == 1;
             }
         } catch (SQLException failureSql) {
@@ -106,19 +115,19 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
     }
 
     @Override
-    public boolean deadLetter(UUID tenantId, UUID eventId, UUID workerId, String failure, Instant now) {
+    public boolean deadLetter(UUID tenantId, UUID eventId, UUID leaseToken, String failure, Instant now) {
         Objects.requireNonNull(failure);
         try {
             JdbcConnectionContext.tenantScope(tenantId.toString());
             try (var statement = JdbcConnectionContext.current().prepareStatement("""
                 UPDATE deal_outbox
-                SET dead_lettered_at = ?, last_error = ?, locked_by = NULL, lease_until = NULL
-                WHERE tenant_id = ? AND event_id = ? AND locked_by = ? AND lease_until > ?
+                SET dead_lettered_at = ?, last_error = ?, locked_by = NULL, lease_token = NULL, lease_until = NULL
+                WHERE tenant_id = ? AND event_id = ? AND lease_token = ? AND lease_until > ?
                   AND published_at IS NULL AND dead_lettered_at IS NULL
                 """)) {
                 statement.setTimestamp(1, Timestamp.from(now)); statement.setString(2, truncate(failure));
                 statement.setObject(3, tenantId); statement.setObject(4, eventId);
-                statement.setObject(5, workerId); statement.setTimestamp(6, Timestamp.from(now));
+                statement.setObject(5, leaseToken); statement.setTimestamp(6, Timestamp.from(now));
                 return statement.executeUpdate() == 1;
             }
         } catch (SQLException failureSql) {
@@ -127,12 +136,12 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
         }
     }
 
-    private boolean complete(UUID tenantId, UUID eventId, UUID workerId, Instant now, String sql) {
+    private boolean complete(UUID tenantId, UUID eventId, UUID leaseToken, Instant now, String sql) {
         try {
             JdbcConnectionContext.tenantScope(tenantId.toString());
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setTimestamp(1, Timestamp.from(now)); statement.setObject(2, tenantId);
-                statement.setObject(3, eventId); statement.setObject(4, workerId);
+                statement.setObject(3, eventId); statement.setObject(4, leaseToken);
                 statement.setTimestamp(5, Timestamp.from(now));
                 return statement.executeUpdate() == 1;
             }
