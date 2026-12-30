@@ -47,35 +47,41 @@ class JdbcOutboxRelayStoreIntegrationTest {
                 tx.execute(() -> relay.claim(tenant, worker, 10, Duration.ofSeconds(30), NOW));
         assertEquals(1, claimed.size());
         assertEquals(1, claimed.getFirst().attempts());
-        assertFalse(tx.execute(() -> relay.acknowledge(tenant, event, impostor, NOW.plusSeconds(1))));
-        assertTrue(tx.execute(() -> relay.acknowledge(tenant, event, worker, NOW.plusSeconds(1))));
+        assertFalse(tx.execute(() -> relay.acknowledge(tenant, event, UUID.randomUUID(), NOW.plusSeconds(1))));
+        assertTrue(tx.execute(() -> relay.acknowledge(tenant, event,
+                claimed.getFirst().leaseToken(), NOW.plusSeconds(1))));
         assertTrue(tx.execute(() -> relay.claim(tenant, UUID.randomUUID(), 10,
                 Duration.ofSeconds(30), NOW.plusSeconds(2))).isEmpty());
     }
 
     @Test void expiredLeaseCanBeReclaimedAndOldOwnerCannotAcknowledge() {
         UUID tenant = UUID.randomUUID(), event = insertEvent(tenant);
-        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
-        tx.execute(() -> relay.claim(tenant, first, 1, Duration.ofSeconds(10), NOW));
-        var reclaimed = tx.execute(() -> relay.claim(tenant, second, 1,
+        UUID sameWorker = UUID.randomUUID();
+        var original = tx.execute(() -> relay.claim(tenant, sameWorker, 1, Duration.ofSeconds(10), NOW));
+        var reclaimed = tx.execute(() -> relay.claim(tenant, sameWorker, 1,
                 Duration.ofSeconds(10), NOW.plusSeconds(11)));
+        assertEquals(1, original.size());
         assertEquals(1, reclaimed.size());
         assertEquals(2, reclaimed.getFirst().attempts());
-        assertFalse(tx.execute(() -> relay.acknowledge(tenant, event, first, NOW.plusSeconds(12))));
-        assertTrue(tx.execute(() -> relay.acknowledge(tenant, event, second, NOW.plusSeconds(12))));
+        assertNotEquals(original.getFirst().leaseToken(), reclaimed.getFirst().leaseToken());
+        assertFalse(tx.execute(() -> relay.acknowledge(tenant, event,
+                original.getFirst().leaseToken(), NOW.plusSeconds(12))));
+        assertTrue(tx.execute(() -> relay.acknowledge(tenant, event,
+                reclaimed.getFirst().leaseToken(), NOW.plusSeconds(12))));
     }
 
     @Test void retryHonorsAvailabilityAndDeadLetterIsTerminal() {
         UUID tenant = UUID.randomUUID(), event = insertEvent(tenant), worker = UUID.randomUUID();
-        tx.execute(() -> relay.claim(tenant, worker, 1, Duration.ofMinutes(1), NOW));
-        assertTrue(tx.execute(() -> relay.retry(tenant, event, worker, NOW.plusSeconds(60),
-                "temporary broker outage", NOW.plusSeconds(1))));
+        var firstClaim = tx.execute(() -> relay.claim(tenant, worker, 1, Duration.ofMinutes(1), NOW));
+        assertTrue(tx.execute(() -> relay.retry(tenant, event, firstClaim.getFirst().leaseToken(),
+                NOW.plusSeconds(60), "temporary broker outage", NOW.plusSeconds(1))));
         assertTrue(tx.execute(() -> relay.claim(tenant, UUID.randomUUID(), 1,
                 Duration.ofMinutes(1), NOW.plusSeconds(59))).isEmpty());
         UUID retryWorker = UUID.randomUUID();
-        assertEquals(2, tx.execute(() -> relay.claim(tenant, retryWorker, 1,
-                Duration.ofMinutes(1), NOW.plusSeconds(60))).getFirst().attempts());
-        assertTrue(tx.execute(() -> relay.deadLetter(tenant, event, retryWorker,
+        var secondClaim = tx.execute(() -> relay.claim(tenant, retryWorker, 1,
+                Duration.ofMinutes(1), NOW.plusSeconds(60)));
+        assertEquals(2, secondClaim.getFirst().attempts());
+        assertTrue(tx.execute(() -> relay.deadLetter(tenant, event, secondClaim.getFirst().leaseToken(),
                 "retry limit reached", NOW.plusSeconds(61))));
         assertTrue(tx.execute(() -> relay.claim(tenant, UUID.randomUUID(), 1,
                 Duration.ofMinutes(1), NOW.plusSeconds(120))).isEmpty());
