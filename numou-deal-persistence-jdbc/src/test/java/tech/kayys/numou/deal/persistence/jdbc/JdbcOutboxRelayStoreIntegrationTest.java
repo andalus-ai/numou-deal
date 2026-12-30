@@ -42,7 +42,7 @@ class JdbcOutboxRelayStoreIntegrationTest {
 
     @Test void claimsAndAcknowledgesOnlyForCurrentLeaseOwner() {
         UUID tenant = UUID.randomUUID(), event = insertEvent(tenant);
-        UUID worker = UUID.randomUUID(), impostor = UUID.randomUUID();
+        UUID worker = UUID.randomUUID();
         List<tech.kayys.numou.deal.application.OutboxDelivery> claimed =
                 tx.execute(() -> relay.claim(tenant, worker, 10, Duration.ofSeconds(30), NOW));
         assertEquals(1, claimed.size());
