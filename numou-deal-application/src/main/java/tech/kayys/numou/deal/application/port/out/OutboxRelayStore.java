@@ -9,7 +9,7 @@ import java.util.UUID;
 /** Tenant-scoped durable delivery operations for the transactional outbox. */
 public interface OutboxRelayStore {
     List<OutboxDelivery> claim(UUID tenantId, UUID workerId, int batchSize, Duration lease, Instant now);
-    boolean acknowledge(UUID tenantId, UUID eventId, UUID workerId, Instant now);
-    boolean retry(UUID tenantId, UUID eventId, UUID workerId, Instant availableAt, String failure, Instant now);
-    boolean deadLetter(UUID tenantId, UUID eventId, UUID workerId, String failure, Instant now);
+    boolean acknowledge(UUID tenantId, UUID eventId, UUID leaseToken, Instant now);
+    boolean retry(UUID tenantId, UUID eventId, UUID leaseToken, Instant availableAt, String failure, Instant now);
+    boolean deadLetter(UUID tenantId, UUID eventId, UUID leaseToken, String failure, Instant now);
 }
