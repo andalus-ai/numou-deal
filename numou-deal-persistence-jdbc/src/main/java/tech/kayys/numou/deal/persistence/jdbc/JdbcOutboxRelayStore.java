@@ -44,6 +44,7 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
                     RETURNING event.event_id
                 )
                 SELECT event.event_id, event.tenant_id, event.event_type, event.schema_version,
+                    event.actor_id, event.actor_party_id, event.correlation_id, event.causation_id,
                     event.deal_id, event.resource_type, event.resource_id, event.resource_revision,
                     event.occurred_at, event.payload::text, event.attempts, event.locked_by,
                     event.lease_token, event.lease_until
@@ -66,10 +67,12 @@ public final class JdbcOutboxRelayStore implements OutboxRelayStore {
                     while (rows.next()) {
                         deliveries.add(new OutboxDelivery(rows.getObject(1, UUID.class),
                                 rows.getObject(2, UUID.class), rows.getString(3), rows.getInt(4),
-                                rows.getObject(5, UUID.class), rows.getString(6), rows.getObject(7, UUID.class),
-                                rows.getLong(8), rows.getTimestamp(9).toInstant(), rows.getString(10),
-                                rows.getInt(11), rows.getObject(12, UUID.class),
-                                rows.getObject(13, UUID.class), rows.getTimestamp(14).toInstant()));
+                                rows.getObject(5, UUID.class), rows.getObject(6, UUID.class),
+                                rows.getString(7), rows.getString(8),
+                                rows.getObject(9, UUID.class), rows.getString(10), rows.getObject(11, UUID.class),
+                                rows.getLong(12), rows.getTimestamp(13).toInstant(), rows.getString(14),
+                                rows.getInt(15), rows.getObject(16, UUID.class),
+                                rows.getObject(17, UUID.class), rows.getTimestamp(18).toInstant()));
                     }
                     return List.copyOf(deliveries);
                 }
