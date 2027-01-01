@@ -54,6 +54,16 @@ class JdbcOutboxJsonIntegrationTest {
                     tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at));
             assertEquals(eventType, payloadEventType(dealId, "DEAL", dealId));
             assertEquals(eventType, payloadEventType(dealId, "ROUND", resourceId));
+            assertEquals(tenant.toString(), payloadField(dealId, "DEAL", dealId, "tenantId"));
+            assertEquals(actor.toString(), payloadField(dealId, "DEAL", dealId, "actorId"));
+            assertEquals(party.toString(), payloadField(dealId, "DEAL", dealId, "actorPartyId"));
+            assertEquals("correlation", payloadField(dealId, "DEAL", dealId, "correlationId"));
+            assertNull(payloadField(dealId, "DEAL", dealId, "causationId"));
+            assertEquals(at.toString(), payloadField(dealId, "DEAL", dealId, "occurredAt"));
+            assertEquals(tenant.toString(), payloadField(dealId, "ROUND", resourceId, "tenantId"));
+            assertEquals(actor.toString(), payloadField(dealId, "ROUND", resourceId, "actorId"));
+            assertEquals(party.toString(), payloadField(dealId, "ROUND", resourceId, "actorPartyId"));
+            assertEquals(at.toString(), payloadField(dealId, "ROUND", resourceId, "occurredAt"));
             return null;
         });
     }
@@ -95,13 +105,17 @@ class JdbcOutboxJsonIntegrationTest {
     }
 
     private static String payloadEventType(UUID dealId, String resourceType, UUID resourceId) {
+        return payloadField(dealId, resourceType, resourceId, "eventType");
+    }
+
+    private static String payloadField(UUID dealId, String resourceType, UUID resourceId, String field) {
         try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement("""
-                SELECT payload ->> 'eventType' FROM deal_outbox
+                SELECT payload ->> ? FROM deal_outbox
                 WHERE tenant_id = current_setting('app.tenant_id')::uuid
                   AND deal_id = ? AND resource_type = ? AND resource_id = ?
                 ORDER BY occurred_at DESC LIMIT 1
                 """)) {
-            s.setObject(1, dealId); s.setString(2, resourceType); s.setObject(3, resourceId);
+            s.setString(1, field); s.setObject(2, dealId); s.setString(3, resourceType); s.setObject(4, resourceId);
             try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); return r.getString(1); }
         } catch (SQLException failure) {
             throw new AssertionError("Unable to read outbox JSON payload", failure);
