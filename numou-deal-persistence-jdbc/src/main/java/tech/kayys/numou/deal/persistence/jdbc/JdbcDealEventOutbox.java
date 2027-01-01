@@ -17,7 +17,9 @@ public final class JdbcDealEventOutbox implements EventOutbox {
                     correlation_id, causation_id, deal_id, resource_type, resource_id,
                     resource_revision, occurred_at, payload)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DEAL', ?, ?, ?, jsonb_build_object(
-                    'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'dealId', ?, 'aggregateRevision', ?))
+                    'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'tenantId', ?, 'actorId', ?,
+                    'actorPartyId', ?, 'correlationId', ?, 'causationId', ?, 'dealId', ?,
+                    'aggregateRevision', ?, 'occurredAt', ?))
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
@@ -27,8 +29,12 @@ public final class JdbcDealEventOutbox implements EventOutbox {
                 statement.setObject(9, event.aggregateId().value()); statement.setObject(10, event.aggregateId().value());
                 statement.setLong(11, event.aggregateRevision()); statement.setTimestamp(12, Timestamp.from(event.occurredAt()));
                 statement.setObject(13, event.eventId()); statement.setString(14, event.eventType());
-                statement.setInt(15, event.schemaVersion()); statement.setObject(16, event.aggregateId().value());
-                statement.setLong(17, event.aggregateRevision());
+                statement.setInt(15, event.schemaVersion()); statement.setObject(16, event.tenantId());
+                statement.setObject(17, event.actorId()); statement.setObject(18, event.actorPartyId());
+                statement.setString(19, event.correlationId()); statement.setString(20, event.causationId());
+                statement.setObject(21, event.aggregateId().value());
+                statement.setLong(22, event.aggregateRevision());
+                statement.setString(23, event.occurredAt().toString());
                 statement.executeUpdate();
             }
         } catch (SQLException failure) {
