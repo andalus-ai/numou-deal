@@ -47,6 +47,10 @@ class JdbcOutboxRelayStoreIntegrationTest {
                 tx.execute(() -> relay.claim(tenant, worker, 10, Duration.ofSeconds(30), NOW));
         assertEquals(1, claimed.size());
         assertEquals(1, claimed.getFirst().attempts());
+        assertNotNull(claimed.getFirst().actorId());
+        assertEquals(claimed.getFirst().actorId(), claimed.getFirst().actorPartyId());
+        assertEquals("correlation", claimed.getFirst().correlationId());
+        assertNull(claimed.getFirst().causationId());
         assertFalse(tx.execute(() -> relay.acknowledge(tenant, event, UUID.randomUUID(), NOW.plusSeconds(1))));
         assertTrue(tx.execute(() -> relay.acknowledge(tenant, event,
                 claimed.getFirst().leaseToken(), NOW.plusSeconds(1))));
