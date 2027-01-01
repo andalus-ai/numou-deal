@@ -18,8 +18,9 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                  correlation_id, causation_id, deal_id, resource_type, resource_id,
                  resource_revision, occurred_at, payload)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object(
-                    'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'dealId', ?,
-                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?))
+                    'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'tenantId', ?, 'actorId', ?,
+                    'actorPartyId', ?, 'correlationId', ?, 'causationId', ?, 'dealId', ?,
+                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?, 'occurredAt', ?))
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
@@ -30,9 +31,12 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 statement.setObject(11, event.resourceId()); statement.setLong(12, event.resourceRevision());
                 statement.setTimestamp(13, Timestamp.from(event.occurredAt()));
                 statement.setObject(14, event.eventId()); statement.setString(15, event.eventType());
-                statement.setInt(16, event.schemaVersion()); statement.setObject(17, event.dealId());
-                statement.setString(18, event.resourceType()); statement.setObject(19, event.resourceId());
-                statement.setLong(20, event.resourceRevision());
+                statement.setInt(16, event.schemaVersion()); statement.setObject(17, event.tenantId());
+                statement.setObject(18, event.actorId()); statement.setObject(19, event.actorPartyId());
+                statement.setString(20, event.correlationId()); statement.setString(21, event.causationId());
+                statement.setObject(22, event.dealId()); statement.setString(23, event.resourceType());
+                statement.setObject(24, event.resourceId()); statement.setLong(25, event.resourceRevision());
+                statement.setString(26, event.occurredAt().toString());
                 statement.executeUpdate();
             }
         } catch (SQLException failure) {
