@@ -1,4 +1,6 @@
 package tech.kayys.numou.deal.application.port.out;
+
+import tech.kayys.numou.deal.application.DueDiligenceEventData;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
