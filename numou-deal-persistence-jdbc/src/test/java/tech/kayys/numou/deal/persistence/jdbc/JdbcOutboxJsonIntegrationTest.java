@@ -54,7 +54,7 @@ class JdbcOutboxJsonIntegrationTest {
 
     @Test void jsonbBuilderPreservesQuotesBackslashesAndControlCharacters() {
         UUID tenant = UUID.randomUUID(), actor = UUID.randomUUID(), party = UUID.randomUUID();
-        UUID dealId = UUID.randomUUID(), resourceId = UUID.randomUUID();
+        UUID dealId = UUID.randomUUID(), resourceId = UUID.randomUUID(), diligenceCaseId = UUID.randomUUID();
         String eventType = "deal.event\nwith quote \" and slash \\";
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         tx.execute(() -> {
@@ -64,7 +64,7 @@ class JdbcOutboxJsonIntegrationTest {
                     tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
                     new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
             dueDiligenceOutbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(), "deal.due-diligence-opened", 1,
-                    tenant, actor, party, "correlation", null, dealId, UUID.randomUUID(), 0, at,
+                    tenant, actor, party, "correlation", null, dealId, diligenceCaseId, 0, at,
                     new DueDiligenceEventData(DueDiligenceStatus.OPEN, 2, 0, 0)));
             assertEquals(eventType, payloadEventType(dealId, "DEAL", dealId));
             assertEquals(eventType, payloadEventType(dealId, "ROUND", resourceId));
@@ -83,6 +83,8 @@ class JdbcOutboxJsonIntegrationTest {
             assertEquals("1", payloadDataField(dealId, "DEAL", dealId, "acceptedParticipantCount"));
             assertEquals("negotiationRound", payloadDataField(dealId, "ROUND", resourceId, "kind"));
             assertEquals("OPEN", payloadDataField(dealId, "ROUND", resourceId, "status"));
+            assertEquals("dueDiligence", payloadDataField(dealId, "DUE_DILIGENCE", diligenceCaseId, "kind"));
+            assertEquals("2", payloadDataField(dealId, "DUE_DILIGENCE", diligenceCaseId, "checklistItemCount"));
             return null;
         });
     }
