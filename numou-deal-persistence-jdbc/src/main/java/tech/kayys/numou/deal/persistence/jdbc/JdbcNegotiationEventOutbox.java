@@ -20,7 +20,7 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object(
                     'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'tenantId', ?, 'actorId', ?,
                     'actorPartyId', ?, 'correlationId', ?, 'causationId', ?, 'dealId', ?,
-                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?, 'occurredAt', ?))
+                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?, 'occurredAt', ?) || ?::jsonb)
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
@@ -37,6 +37,7 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 statement.setObject(22, event.dealId()); statement.setString(23, event.resourceType());
                 statement.setObject(24, event.resourceId()); statement.setLong(25, event.resourceRevision());
                 statement.setString(26, event.occurredAt().toString());
+                statement.setString(27, EventDataJson.encode(event.data()));
                 statement.executeUpdate();
             }
         } catch (SQLException failure) {
