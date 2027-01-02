@@ -19,7 +19,7 @@ public final class JdbcDealEventOutbox implements EventOutbox {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DEAL', ?, ?, ?, jsonb_build_object(
                     'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'tenantId', ?, 'actorId', ?,
                     'actorPartyId', ?, 'correlationId', ?, 'causationId', ?, 'dealId', ?,
-                    'aggregateRevision', ?, 'occurredAt', ?))
+                    'aggregateRevision', ?, 'occurredAt', ?) || ?::jsonb)
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
@@ -35,6 +35,7 @@ public final class JdbcDealEventOutbox implements EventOutbox {
                 statement.setObject(21, event.aggregateId().value());
                 statement.setLong(22, event.aggregateRevision());
                 statement.setString(23, event.occurredAt().toString());
+                statement.setString(24, EventDataJson.encode(event.data()));
                 statement.executeUpdate();
             }
         } catch (SQLException failure) {
