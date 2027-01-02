@@ -92,10 +92,11 @@ class OutboxRelayServiceTest {
     }
 
     private static OutboxDelivery delivery(int attempts) {
-        return new OutboxDelivery(UUID.randomUUID(), TENANT, "deal.created", 1,
+        return new OutboxDelivery(UUID.randomUUID(), TENANT, "deal.created", 2,
+                UUID.randomUUID(), UUID.randomUUID(), "correlation", null,
                 UUID.randomUUID(), "DEAL", UUID.randomUUID(), 0, NOW,
-                "{\"eventId\":\"sample\"}", attempts, WORKER, UUID.randomUUID(),
-                NOW.plusSeconds(30));
+                "{\"eventId\":\"sample\",\"data\":{\"kind\":\"deal\"}}",
+                attempts, WORKER, UUID.randomUUID(), NOW.plusSeconds(30));
     }
 
     private static final class MemoryStore implements OutboxRelayStore {
