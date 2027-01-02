@@ -263,7 +263,7 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
 
     private void emit(CommandContext context, DealId dealId, String type, UUID id,
                       long revision, String eventType, NegotiationEventData data) {
-        outbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 1,
+        outbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 2,
                 context.tenantId(), context.actorId(), context.actorPartyId(), context.correlationId(),
                 context.causationId(), dealId.value(), type, id, revision, context.occurredAt(), data));
     }
