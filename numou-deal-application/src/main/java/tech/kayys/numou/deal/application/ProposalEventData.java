@@ -9,8 +9,7 @@ public record ProposalEventData(ProposalStatus status, int currentProposalVersio
                                 int recipientCount, int responseCount) implements NegotiationEventData {
     public ProposalEventData {
         Objects.requireNonNull(status, "status");
-        if (currentProposalVersion < 1 || recipientCount < 1 || responseCount < 0
-                || responseCount > recipientCount * currentProposalVersion) {
+        if (currentProposalVersion < 1 || recipientCount < 1 || responseCount < 0) {
             throw new IllegalArgumentException("Invalid proposal event counts");
         }
     }
