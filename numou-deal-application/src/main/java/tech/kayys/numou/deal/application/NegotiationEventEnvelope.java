@@ -18,7 +18,7 @@ public record NegotiationEventEnvelope(UUID eventId, String eventType, int schem
         Objects.requireNonNull(correlationId); Objects.requireNonNull(dealId);
         Objects.requireNonNull(resourceType); Objects.requireNonNull(resourceId); Objects.requireNonNull(occurredAt);
         Objects.requireNonNull(data);
-        if (schemaVersion < 1 || resourceRevision < 1) throw new IllegalArgumentException("Invalid event schema/resource revision");
+        if (schemaVersion < 2 || resourceRevision < 1) throw new IllegalArgumentException("Invalid event schema/resource revision");
         if (!("PROPOSAL".equals(resourceType) && data instanceof ProposalEventData)
                 && !("ROUND".equals(resourceType) && data instanceof NegotiationRoundEventData)) {
             throw new IllegalArgumentException("Event data does not match negotiation resource type");
