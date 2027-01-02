@@ -9,7 +9,15 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tech.kayys.numou.deal.application.DealEventEnvelope;
 import tech.kayys.numou.deal.application.NegotiationEventEnvelope;
+import tech.kayys.numou.deal.application.DealEventData;
+import tech.kayys.numou.deal.application.NegotiationRoundEventData;
+import tech.kayys.numou.deal.application.DueDiligenceEventData;
+import tech.kayys.numou.deal.application.port.out.DueDiligenceEventEnvelope;
 import tech.kayys.numou.deal.domain.DealId;
+import tech.kayys.numou.deal.domain.DealType;
+import tech.kayys.numou.deal.domain.DealStatus;
+import tech.kayys.numou.deal.domain.NegotiationRoundStatus;
+import tech.kayys.numou.deal.domain.DueDiligenceStatus;
 import java.sql.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -23,6 +31,7 @@ class JdbcOutboxJsonIntegrationTest {
     static JdbcTransactionBoundary tx;
     static JdbcDealEventOutbox dealOutbox;
     static JdbcNegotiationEventOutbox negotiationOutbox;
+    static JdbcDueDiligenceEventOutbox dueDiligenceOutbox;
 
     @BeforeAll static void setup() throws Exception {
         try (Connection c = POSTGRES.createConnection(""); Statement s = c.createStatement()) {
@@ -40,6 +49,7 @@ class JdbcOutboxJsonIntegrationTest {
         tx = new JdbcTransactionBoundary(ds);
         dealOutbox = new JdbcDealEventOutbox();
         negotiationOutbox = new JdbcNegotiationEventOutbox();
+        dueDiligenceOutbox = new JdbcDueDiligenceEventOutbox();
     }
 
     @Test void jsonbBuilderPreservesQuotesBackslashesAndControlCharacters() {
@@ -49,9 +59,13 @@ class JdbcOutboxJsonIntegrationTest {
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         tx.execute(() -> {
             dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, tenant, actor, party,
-                    "correlation", null, new DealId(dealId), 0, at));
+                    "correlation", null, new DealId(dealId), 0, at, new DealEventData(DealType.INVESTMENT, DealStatus.DRAFT, 1, 1)));
             negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 1,
-                    tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at));
+                    tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
+                    new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
+            dueDiligenceOutbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(), "deal.due-diligence-opened", 1,
+                    tenant, actor, party, "correlation", null, dealId, UUID.randomUUID(), 0, at,
+                    new DueDiligenceEventData(DueDiligenceStatus.OPEN, 2, 0, 0)));
             assertEquals(eventType, payloadEventType(dealId, "DEAL", dealId));
             assertEquals(eventType, payloadEventType(dealId, "ROUND", resourceId));
             assertEquals(tenant.toString(), payloadField(dealId, "DEAL", dealId, "tenantId"));
@@ -64,6 +78,11 @@ class JdbcOutboxJsonIntegrationTest {
             assertEquals(actor.toString(), payloadField(dealId, "ROUND", resourceId, "actorId"));
             assertEquals(party.toString(), payloadField(dealId, "ROUND", resourceId, "actorPartyId"));
             assertEquals(at.toString(), payloadField(dealId, "ROUND", resourceId, "occurredAt"));
+            assertEquals("INVESTMENT", payloadDataField(dealId, "DEAL", dealId, "dealType"));
+            assertEquals("DRAFT", payloadDataField(dealId, "DEAL", dealId, "status"));
+            assertEquals("1", payloadDataField(dealId, "DEAL", dealId, "acceptedParticipantCount"));
+            assertEquals("negotiationRound", payloadDataField(dealId, "ROUND", resourceId, "kind"));
+            assertEquals("OPEN", payloadDataField(dealId, "ROUND", resourceId, "status"));
             return null;
         });
     }
@@ -74,9 +93,10 @@ class JdbcOutboxJsonIntegrationTest {
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         assertThrows(IllegalStateException.class, () -> tx.execute(() -> {
             dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), "deal.created", 1,
-                    tenant, actor, party, "correlation", null, new DealId(dealId), 0, at));
+                    tenant, actor, party, "correlation", null, new DealId(dealId), 0, at, new DealEventData(DealType.INVESTMENT, DealStatus.DRAFT, 1, 1)));
             negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), "deal.round-opened", 1,
-                    tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at));
+                    tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
+                    new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
             throw new IllegalStateException("rollback probe");
         }));
         tx.execute(() -> {
@@ -101,6 +121,20 @@ class JdbcOutboxJsonIntegrationTest {
             try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); return r.getInt(1); }
         } catch (SQLException failure) {
             throw new AssertionError("Unable to count outbox events", failure);
+        }
+    }
+
+    private static String payloadDataField(UUID dealId, String resourceType, UUID resourceId, String field) {
+        try (PreparedStatement s = JdbcConnectionContext.current().prepareStatement("""
+                SELECT payload -> 'data' ->> ? FROM deal_outbox
+                WHERE tenant_id = current_setting('app.tenant_id')::uuid
+                  AND deal_id = ? AND resource_type = ? AND resource_id = ?
+                ORDER BY occurred_at DESC LIMIT 1
+                """)) {
+            s.setString(1, field); s.setObject(2, dealId); s.setString(3, resourceType); s.setObject(4, resourceId);
+            try (ResultSet r = s.executeQuery()) { assertTrue(r.next()); return r.getString(1); }
+        } catch (SQLException failure) {
+            throw new AssertionError("Unable to read outbox event data", failure);
         }
     }
 
