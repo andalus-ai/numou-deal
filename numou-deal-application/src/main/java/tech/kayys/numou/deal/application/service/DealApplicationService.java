@@ -105,7 +105,7 @@ public class DealApplicationService implements tech.kayys.numou.deal.application
     }
 
     private void emit(CommandContext context, Deal deal, String eventType) {
-        outbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, context.tenantId(),
+        outbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 2, context.tenantId(),
                 context.actorId(), context.actorPartyId(), context.correlationId(), context.causationId(), deal.id(),
                 deal.revision(), context.occurredAt(), DealEventData.from(deal)));
     }
