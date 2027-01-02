@@ -155,7 +155,7 @@ public final class DueDiligenceApplicationService implements DueDiligenceUseCase
                 fp,c.id().value(),c.dealId().value()));
     }
     private void emit(CommandContext context,DueDiligenceCase c,DealId dealId,String type) {
-        outbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(),type,1,context.tenantId(),
+        outbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(),type,2,context.tenantId(),
                 context.actorId(),context.actorPartyId(),context.correlationId(),context.causationId(),
                 dealId.value(),c.id().value(),c.revision(),context.occurredAt(),DueDiligenceEventData.from(c)));
     }
