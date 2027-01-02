@@ -49,7 +49,7 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
                     title, summary, schemaId, schemaVersion, terms, context.occurredAt(), expiresAt);
             proposals.save(proposal);
             record(context, fp, "PROPOSAL", proposal.id().value(), dealId);
-            emit(context, dealId, "PROPOSAL", proposal.id().value(), proposal.revision(), "deal.proposal-created");
+            emit(context, dealId, "PROPOSAL", proposal.id().value(), proposal.revision(), "deal.proposal-created", ProposalEventData.from(proposal));
             return proposal;
         });
     }
@@ -112,7 +112,7 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
             NegotiationRound round = NegotiationRound.open(deal, roundId, number, context.occurredAt());
             rounds.save(round);
             record(context, fp, "ROUND", round.id().value(), dealId);
-            emit(context, dealId, "ROUND", round.id().value(), round.revision(), "deal.negotiation-round-opened");
+            emit(context, dealId, "ROUND", round.id().value(), round.revision(), "deal.negotiation-round-opened", NegotiationRoundEventData.from(round));
             return round;
         });
     }
@@ -207,7 +207,7 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
             command.apply(proposal);
             proposals.save(proposal);
             record(context, fp, "PROPOSAL", id.value(), dealId);
-            emit(context, dealId, "PROPOSAL", id.value(), proposal.revision(), eventType);
+            emit(context, dealId, "PROPOSAL", id.value(), proposal.revision(), eventType, ProposalEventData.from(proposal));
             return proposal;
         });
     }
@@ -223,7 +223,7 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
             NegotiationRound updated = command.apply(round);
             rounds.save(updated);
             record(context, fp, "ROUND", id.value(), dealId);
-            emit(context, dealId, "ROUND", id.value(), updated.revision(), eventType);
+            emit(context, dealId, "ROUND", id.value(), updated.revision(), eventType, NegotiationRoundEventData.from(updated));
             return updated;
         });
     }
@@ -262,10 +262,10 @@ public class NegotiationApplicationService implements tech.kayys.numou.deal.appl
     }
 
     private void emit(CommandContext context, DealId dealId, String type, UUID id,
-                      long revision, String eventType) {
+                      long revision, String eventType, NegotiationEventData data) {
         outbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 1,
                 context.tenantId(), context.actorId(), context.actorPartyId(), context.correlationId(),
-                context.causationId(), dealId.value(), type, id, revision, context.occurredAt()));
+                context.causationId(), dealId.value(), type, id, revision, context.occurredAt(), data));
     }
 
     private static String fingerprint(Object... fields) {
