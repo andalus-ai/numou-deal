@@ -23,7 +23,7 @@ public final class JdbcDueDiligenceEventOutbox implements DueDiligenceEventOutbo
                         'actorId', ?, 'actorPartyId', ?, 'correlationId', ?, 'causationId', ?,
                         'dealId', ?, 'resourceType', 'DUE_DILIGENCE', 'resourceId', ?,
                         'resourceRevision', ?, 'occurredAt', ?
-                    ) || ?::jsonb
+                    ) || jsonb_build_object('data', ?::jsonb)
                 ))
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
