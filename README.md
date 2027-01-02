@@ -30,3 +30,8 @@ Read AGENTS.md, the [hexagonal architecture contract](docs/architecture/HEXAGONA
 The first increment establishes a framework-neutral Java 21 domain artifact with deal identity, typed classification, contextual participants, guarded lifecycle transitions and transition provenance. It has no Quarkus, persistence, HTTP, broker or sibling artifact dependency.
 
 The application layer follows explicit hexagonal boundaries: inbound use-case ports under `application.port.in`, outbound contracts under `application.port.out`, and use-case implementations under `application.service`. Deal and negotiation services have temporary deprecated facades for source compatibility; new consumers should depend on inbound ports. The domain models immutable proposal revisions, counteroffers, negotiation rounds, issue resolution and accepted-term snapshots. Due diligence now includes a tenant/deal-scoped case aggregate, checklist lifecycle, metadata-only classified evidence references, findings, remediation and authority-referenced risk acceptance, with inbound/outbound ports and application orchestration. Production persistence, authentication/authorization adapters, document access enforcement, transactional outbox guarantees, governance integration, contract/partnership/venture formation and BOS handoff remain unimplemented. In-memory tests do not prove production guarantees; this repository is not production-ready.
+
+
+## Event contracts
+
+See [Deal Business Event Contracts](docs/events/DEAL-EVENT-CONTRACTS.md) for versioned lifecycle, proposal, negotiation-round, and due-diligence event payloads and compatibility rules.
