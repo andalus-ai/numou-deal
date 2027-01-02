@@ -20,7 +20,7 @@ public final class JdbcNegotiationEventOutbox implements NegotiationEventOutbox 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object(
                     'eventId', ?, 'eventType', ?, 'schemaVersion', ?, 'tenantId', ?, 'actorId', ?,
                     'actorPartyId', ?, 'correlationId', ?, 'causationId', ?, 'dealId', ?,
-                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?, 'occurredAt', ?) || ?::jsonb)
+                    'resourceType', ?, 'resourceId', ?, 'resourceRevision', ?, 'occurredAt', ?) || jsonb_build_object('data', ?::jsonb))
                 """;
             try (var statement = JdbcConnectionContext.current().prepareStatement(sql)) {
                 statement.setObject(1, event.eventId()); statement.setObject(2, event.tenantId());
