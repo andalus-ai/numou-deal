@@ -14,6 +14,6 @@ public record DealEventEnvelope(UUID eventId, String eventType, int schemaVersio
         Objects.requireNonNull(tenantId); Objects.requireNonNull(actorId); Objects.requireNonNull(actorPartyId);
         Objects.requireNonNull(correlationId); Objects.requireNonNull(aggregateId);
         Objects.requireNonNull(occurredAt); Objects.requireNonNull(data);
-        if (schemaVersion < 1 || aggregateRevision < 0) throw new IllegalArgumentException("Invalid event version/revision");
+        if (schemaVersion < 2 || aggregateRevision < 0) throw new IllegalArgumentException("Invalid event version/revision");
     }
 }
