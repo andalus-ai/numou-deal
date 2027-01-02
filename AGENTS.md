@@ -36,3 +36,8 @@ The Numou Core AGENTS.md, capability catalog, Domain Capability Matrix and Capab
 
 ## Testing
 Test lifecycle invariants, multi-party participation, tenant boundaries, authorization, idempotency, concurrency, proposal revision and event/outbox behavior as layers are introduced. Run the full root Maven reactor and adapter integration tests when available. Report exact commands and results; never claim unverified checks passed.
+
+
+## Business event contract policy
+
+Read [Deal Business Event Contracts](docs/events/DEAL-EVENT-CONTRACTS.md) before changing event types, envelope metadata, payload projections, or outbox serialization. New application events use schema version 2 typed projections. Keep payloads allow-listed and avoid free-text proposal terms, evidence locations, and finding descriptions. Keep Deal, negotiation, and due-diligence JDBC outbox adapters aligned with the same envelope contract. Add compatibility and JSONB integration tests for every schema change.
