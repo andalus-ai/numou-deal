@@ -60,7 +60,7 @@ class JdbcOutboxJsonIntegrationTest {
         tx.execute(() -> {
             dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 2, tenant, actor, party,
                     "correlation", null, new DealId(dealId), 0, at, new DealEventData(DealType.INVESTMENT, DealStatus.DRAFT, 1, 1)));
-            negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 1,
+            negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 2,
                     tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
                     new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
             dueDiligenceOutbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(), "deal.due-diligence-opened", 2,
