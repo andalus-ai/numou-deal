@@ -157,7 +157,7 @@ public final class DueDiligenceApplicationService implements DueDiligenceUseCase
     private void emit(CommandContext context,DueDiligenceCase c,DealId dealId,String type) {
         outbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(),type,1,context.tenantId(),
                 context.actorId(),context.actorPartyId(),context.correlationId(),context.causationId(),
-                dealId.value(),c.id().value(),c.revision(),context.occurredAt()));
+                dealId.value(),c.id().value(),c.revision(),context.occurredAt(),DueDiligenceEventData.from(c)));
     }
     private static String fingerprint(Object... values) {
         StringBuilder out=new StringBuilder();
