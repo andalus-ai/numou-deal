@@ -58,12 +58,12 @@ class JdbcOutboxJsonIntegrationTest {
         String eventType = "deal.event\nwith quote \" and slash \\";
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         tx.execute(() -> {
-            dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 1, tenant, actor, party,
+            dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), eventType, 2, tenant, actor, party,
                     "correlation", null, new DealId(dealId), 0, at, new DealEventData(DealType.INVESTMENT, DealStatus.DRAFT, 1, 1)));
             negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), eventType, 1,
                     tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
                     new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
-            dueDiligenceOutbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(), "deal.due-diligence-opened", 1,
+            dueDiligenceOutbox.append(new DueDiligenceEventEnvelope(UUID.randomUUID(), "deal.due-diligence-opened", 2,
                     tenant, actor, party, "correlation", null, dealId, diligenceCaseId, 0, at,
                     new DueDiligenceEventData(DueDiligenceStatus.OPEN, 2, 0, 0)));
             assertEquals(eventType, payloadEventType(dealId, "DEAL", dealId));
@@ -94,9 +94,9 @@ class JdbcOutboxJsonIntegrationTest {
         UUID dealId = UUID.randomUUID(), resourceId = UUID.randomUUID();
         Instant at = Instant.parse("2026-12-30T00:00:00Z");
         assertThrows(IllegalStateException.class, () -> tx.execute(() -> {
-            dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), "deal.created", 1,
+            dealOutbox.append(new DealEventEnvelope(UUID.randomUUID(), "deal.created", 2,
                     tenant, actor, party, "correlation", null, new DealId(dealId), 0, at, new DealEventData(DealType.INVESTMENT, DealStatus.DRAFT, 1, 1)));
-            negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), "deal.round-opened", 1,
+            negotiationOutbox.append(new NegotiationEventEnvelope(UUID.randomUUID(), "deal.round-opened", 2,
                     tenant, actor, party, "correlation", null, dealId, "ROUND", resourceId, 1, at,
                     new NegotiationRoundEventData(1, NegotiationRoundStatus.OPEN, 0, 0)));
             throw new IllegalStateException("rollback probe");
